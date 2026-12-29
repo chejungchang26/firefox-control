@@ -46,6 +46,16 @@ grok plugin install https://github.com/chejungchang26/firefox-control --trust
 
 VS Code: run **Chat: Install Plugin from Source** from the Command Palette and enter `https://github.com/chejungchang26/firefox-control`.
 
+Any other tool that can start local MCP servers: use the [npm package](https://www.npmjs.com/package/firefox-control). It is listed in the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.chejungchang26/firefox-control) as `io.github.chejungchang26/firefox-control`. Many tools accept this form, though the file and the top-level name differ:
+
+```json
+{
+  "mcpServers": {
+    "firefox": { "command": "npx", "args": ["-y", "firefox-control"] }
+  }
+}
+```
+
 Tools that run only in a browser or on a phone, such as grok.com, cannot start a program on your computer, so the plugin does not work there.
 
 The options below belong to Claude Code. Elsewhere, set the environment variables `FIREFOX_CONTROL_PATH`, `FIREFOX_CONTROL_HEADLESS` and `FIREFOX_CONTROL_PROFILE` instead.
