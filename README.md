@@ -8,7 +8,7 @@ It talks to Firefox over WebDriver BiDi, the automation protocol built into Fire
 
 - Firefox 153 or newer (tested with 162 and ESR 153; older versions may work)
 - Node.js 22 or newer, available as `node` on your PATH
-- Claude Code
+- Claude Code, or GitHub Copilot (experimental, see below)
 
 ## Install
 
@@ -24,6 +24,21 @@ To try a local copy for one session without installing:
 ```
 claude --plugin-dir /path/to/firefox-control
 ```
+
+### GitHub Copilot and VS Code (experimental)
+
+The plugin installs in GitHub Copilot CLI without changes, but it has not been fully tested with Copilot. Please [report](https://github.com/chejungchang26/firefox-control/issues/new/choose) what works and what does not.
+
+Copilot CLI (installing was checked with 1.0.129):
+
+```
+copilot plugin marketplace add chejungchang26/firefox-control
+copilot plugin install firefox-control@firefox-control-marketplace
+```
+
+VS Code (not tested yet): run **Chat: Install Plugin from Source** from the Command Palette and enter `https://github.com/chejungchang26/firefox-control`.
+
+The options below belong to Claude Code. Elsewhere the plugin uses the defaults.
 
 ## Use
 
@@ -78,6 +93,7 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 
 This is a beta.
 
+- GitHub Copilot and VS Code support is experimental.
 - Snap and Flatpak builds of Firefox are detected, but starting them has not been tested.
 - Downloads, browser extensions and Firefox's own settings pages are not supported.
 - Only one client can be connected to a Firefox at a time.

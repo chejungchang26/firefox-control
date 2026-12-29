@@ -9,6 +9,13 @@ body:
         可用中文或英文填寫。這裡是公開的，**請先刪掉個人資訊**（路徑裡的使用者名稱、內部網址、網頁內容、密碼）。
         Security problems: do not write them here, see SECURITY.md. / 安全漏洞請不要寫在這裡，見 SECURITY.md。
   - type: dropdown
+    id: client
+    attributes:
+      label: Where do you use the plugin? / 在哪裡使用？
+      options: [Claude Code, GitHub Copilot CLI, VS Code (Copilot), Other]
+    validations:
+      required: true
+  - type: dropdown
     id: os
     attributes:
       label: Operating system / 作業系統
