@@ -80,6 +80,25 @@ Ask in plain words ("open localhost:3000 in Firefox and check that the login for
 | `firefox_console`, `firefox_evaluate`, `firefox_resize` | Debug and test |
 | `firefox_status`, `firefox_launch`, `firefox_close` | Manage Firefox itself |
 
+## Which tool should I use?
+
+Other good tools let an AI use Firefox. This one is the smallest and does the least. Checked against their documentation on 2026-12-29:
+
+| | firefox-control | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | [Mozilla's Firefox MCP](https://github.com/mozilla/firefox-mcp) |
+| --- | --- | --- | --- |
+| Firefox it uses | The one you installed | [Its own patched build](https://playwright.dev/docs/browsers#firefox), a separate download | The one you installed |
+| Other browsers | No | Chrome, Edge, WebKit | Firefox for Android |
+| Direct npm dependencies | None | 2 | 5, including geckodriver and Selenium |
+| Network requests | Failed ones only | Yes | Yes |
+| Debugger and profiler | No | Tracing | Yes |
+| Maintained by | One person and an AI | Microsoft | Mozilla |
+
+- **Choose Playwright MCP** to test in several browsers.
+- **Choose Mozilla's Firefox MCP** for full Firefox developer tools.
+- **Choose firefox-control** for everyday page checks in your own Firefox, with nothing else to install and code short enough to read before you trust it.
+
+Something out of date? [Tell us](https://github.com/chejungchang26/firefox-control/issues/new/choose).
+
 ## Differences between systems
 
 | System | Where Firefox is found |

@@ -16,12 +16,14 @@ You can help with all three: try it and [tell us](https://github.com/chejungchan
 
 ## 0.2: safer and more useful
 
-Goal: limits on what the AI can do, and the most missed features. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/2).
+Goal: clear limits on what the AI can do. In order of priority, the first item first. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/2).
 
-- [#4](https://github.com/chejungchang26/firefox-control/issues/4) Limit which sites the AI can open
+- [#4](https://github.com/chejungchang26/firefox-control/issues/4) Limit which sites the AI can open. **First priority.** It must also hold for redirects, links and new tabs
 - [#5](https://github.com/chejungchang26/firefox-control/issues/5) Add a read-only mode
 - [#6](https://github.com/chejungchang26/firefox-control/issues/6) Support downloads
 - [#7](https://github.com/chejungchang26/firefox-control/issues/7) Show network requests
+
+Downloads and network requests may move to a later version: [other tools](README.md#which-tool-should-i-use) already show network requests, so we do these when people ask for them here.
 
 ## Pending requests
 
