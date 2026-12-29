@@ -12,14 +12,14 @@ It talks to Firefox over WebDriver BiDi, the automation protocol built into Fire
 
 ## Install
 
-In Claude Code, with the path to this folder:
+In Claude Code:
 
 ```
-/plugin marketplace add /path/to/firefox-control
+/plugin marketplace add chejungchang26/firefox-control
 /plugin install firefox-control@firefox-control-marketplace
 ```
 
-To try it for one session without installing:
+To try a local copy for one session without installing:
 
 ```
 claude --plugin-dir /path/to/firefox-control
