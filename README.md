@@ -8,7 +8,7 @@ It talks to Firefox over WebDriver BiDi, the automation protocol built into Fire
 
 - Firefox 153 or newer (tested with 162 and ESR 153; older versions may work)
 - Node.js 22 or newer, available as `node` on your PATH
-- Claude Code, or GitHub Copilot (experimental, see below)
+- Claude Code, or another tool from the [test matrix](#test-matrix) (experimental)
 
 ## Install
 
@@ -25,18 +25,26 @@ To try a local copy for one session without installing:
 claude --plugin-dir /path/to/firefox-control
 ```
 
-### GitHub Copilot and VS Code (experimental)
+### Other tools (experimental)
 
-The plugin installs in GitHub Copilot CLI without changes, but it has not been fully tested with Copilot. Please [report](https://github.com/chejungchang26/firefox-control/issues/new/choose) what works and what does not.
+The plugin also installs in GitHub Copilot CLI and Grok Build without changes. See the [test matrix](#test-matrix) for what has been checked, and please [report](https://github.com/chejungchang26/firefox-control/issues/new/choose) what works and what does not.
 
-Copilot CLI (installing was checked with 1.0.129):
+GitHub Copilot CLI:
 
 ```
 copilot plugin marketplace add chejungchang26/firefox-control
 copilot plugin install firefox-control@firefox-control-marketplace
 ```
 
-VS Code (not tested yet): run **Chat: Install Plugin from Source** from the Command Palette and enter `https://github.com/chejungchang26/firefox-control`.
+Grok Build (`--trust` skips its confirmation prompt, so look at the code first):
+
+```
+grok plugin install https://github.com/chejungchang26/firefox-control --trust
+```
+
+VS Code: run **Chat: Install Plugin from Source** from the Command Palette and enter `https://github.com/chejungchang26/firefox-control`.
+
+Tools that run only in a browser or on a phone, such as grok.com, cannot start a program on your computer, so the plugin does not work there.
 
 The options below belong to Claude Code. Elsewhere the plugin uses the defaults.
 
@@ -81,6 +89,31 @@ You can point "Profile folder" at your everyday profile, but Claude can then act
 
 To let Claude attach to a Firefox you started yourself, run it with `--remote-debugging-port 9222` and ask Claude to connect to port 9222. Any program on your computer can control Firefox through that port while it is open.
 
+## Test matrix
+
+For version 0.1.0-beta. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+
+**Systems.** The full suite of 17 tests, which drives a real Firefox:
+
+| System | Firefox | With a window | Headless |
+| --- | --- | --- | --- |
+| Windows Server 2025 (x64) | 162 | ✅ | ✅ |
+| macOS 26.7 | current release, exact version not recorded yet | ✅ | ✅ |
+| Ubuntu 26.04 (x64) | 162 | ✅ | ✅ |
+| Ubuntu 24.04 (x64) | ESR 153 | ⬜ | ✅ |
+| Linux, Snap or Flatpak Firefox | - | ⬜ | ⬜ |
+
+**Tools:**
+
+| Tool | Installs from GitHub | Finds the 19 tools | Used in a real conversation |
+| --- | --- | --- | --- |
+| Claude Code 2.1.358 | ✅ | ✅ | 🟡 Linux only |
+| GitHub Copilot CLI 1.0.129 | ✅ | 🟡 server is listed, not started | ⬜ |
+| Grok Build 1.0.122 | ✅ | ✅ | ⬜ |
+| VS Code with Copilot | ⬜ | ⬜ | ⬜ |
+
+The tools were checked on Linux. Tried a combination that is not covered? [Tell us](https://github.com/chejungchang26/firefox-control/issues/new/choose).
+
 ## Safety
 
 - **Web pages can try to mislead Claude.** Text on a page may be written to look like instructions. The plugin marks page content as untrusted and tells Claude not to follow it, but no such protection is complete. Take care on sites where you are signed in, and read what Claude is about to do before you approve it.
@@ -93,7 +126,7 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 
 This is a beta.
 
-- GitHub Copilot and VS Code support is experimental.
+- Support for tools other than Claude Code is experimental.
 - Snap and Flatpak builds of Firefox are detected, but starting them has not been tested.
 - Downloads, browser extensions and Firefox's own settings pages are not supported.
 - Only one client can be connected to a Firefox at a time.

@@ -12,7 +12,7 @@ body:
     id: client
     attributes:
       label: Where do you use the plugin? / 在哪裡使用？
-      options: [Claude Code, GitHub Copilot CLI, VS Code (Copilot), Other]
+      options: [Claude Code, GitHub Copilot CLI, VS Code (Copilot), Grok Build, Other]
     validations:
       required: true
   - type: dropdown
