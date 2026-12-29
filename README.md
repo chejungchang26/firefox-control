@@ -188,6 +188,8 @@ The end-to-end tests start a real headless Firefox. Set `FIREFOX_CONTROL_PATH` i
 
 Report problems and ideas in [GitHub Issues](https://github.com/chejungchang26/firefox-control/issues/new/choose), in English or Chinese. The plugin collects no usage data.
 
+See the [roadmap](https://github.com/chejungchang26/firefox-control/blob/main/ROADMAP.md) for what is planned and which requests are waiting for a decision.
+
 ## Authors
 
 CHE JUNG CHANG and Claude (AI, by Anthropic). MIT license.
