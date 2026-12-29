@@ -98,7 +98,7 @@ For version 0.1.0-beta. ✅ tested and passed, 🟡 partly tested, ⬜ not teste
 | System | Firefox | With a window | Headless |
 | --- | --- | --- | --- |
 | Windows Server 2025 (x64) | 162 | ✅ | ✅ |
-| macOS 26.7 | current release, exact version not recorded yet | ✅ | ✅ |
+| macOS 26.7 (arm64) | 162 | ✅ | ✅ |
 | Ubuntu 26.04 (x64) | 162 | ✅ | ✅ |
 | Ubuntu 24.04 (x64) | ESR 153 | ⬜ | ✅ |
 | Linux, Snap or Flatpak Firefox | - | ⬜ | ⬜ |
