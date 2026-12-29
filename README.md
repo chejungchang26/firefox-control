@@ -193,6 +193,7 @@ This is a beta.
 - Snap and Flatpak builds of Firefox are detected, but starting them has not been tested.
 - Downloads, browser extensions and Firefox's own settings pages are not supported.
 - Only one client can be connected to a Firefox at a time.
+- All projects share one Firefox profile. A second session at the same time gets a temporary profile without saved logins. To keep projects apart, see [#8](https://github.com/chejungchang26/firefox-control/issues/8).
 - Remote and cloud sessions need Firefox installed on that machine, and cannot open `localhost` on yours.
 
 ## Tests

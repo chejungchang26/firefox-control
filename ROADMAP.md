@@ -19,6 +19,7 @@ You can help with all three: try it and [tell us](https://github.com/chejungchan
 Goal: clear limits on what the AI can do. In order of priority, the first item first. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/2).
 
 - [#4](https://github.com/chejungchang26/firefox-control/issues/4) Limit which sites the AI can open. **First priority.** It must also hold for redirects, links and new tabs
+- [#8](https://github.com/chejungchang26/firefox-control/issues/8) Use a separate Firefox profile for each project, so several projects can be tested at once
 - [#5](https://github.com/chejungchang26/firefox-control/issues/5) Add a read-only mode
 - [#6](https://github.com/chejungchang26/firefox-control/issues/6) Support downloads
 - [#7](https://github.com/chejungchang26/firefox-control/issues/7) Show network requests
