@@ -8,6 +8,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        window: [headless, headed]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -18,4 +19,7 @@ jobs:
       - name: Install Firefox (macOS)
         if: runner.os == 'macOS'
         run: brew install --cask firefox
-      - run: node --test
+      - name: Test
+        run: ${{ (runner.os == 'Linux' && matrix.window == 'headed') && 'xvfb-run -a node --test' || 'node --test' }}
+        env:
+          FIREFOX_CONTROL_HEADLESS: ${{ matrix.window == 'headless' }}

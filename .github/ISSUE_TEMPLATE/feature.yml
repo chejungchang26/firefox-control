@@ -1,0 +1,14 @@
+name: Idea / 功能建議
+description: Suggest an improvement / 建議改進
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do? / 你想做什麼？
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help? / 怎樣會更好用？

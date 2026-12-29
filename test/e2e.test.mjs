@@ -104,6 +104,9 @@ test('MCP handshake and tool list', async () => {
 
 test('fills and submits a form', async () => {
   assert.match(await ff.call('navigate', { url: base() }), /Page: Form/);
+  // CI also runs with FIREFOX_CONTROL_HEADLESS=false: make sure that really opened a window.
+  const headed = process.env.FIREFOX_CONTROL_HEADLESS === 'false';
+  assert.equal(/Running: .*, headless/.test(await ff.call('status')), !headed);
   const s = await ff.call('snapshot');
   assert.match(s, /# Sign up/);
   assert.doesNotMatch(s, /HIDDEN TEXT|hunter2/);

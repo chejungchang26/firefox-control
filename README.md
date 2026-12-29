@@ -6,7 +6,7 @@ It talks to Firefox over WebDriver BiDi, the automation protocol built into Fire
 
 ## Requirements
 
-- Firefox, a recent version (tested with 162)
+- Firefox 153 or newer (tested with 162 and ESR 153; older versions may work)
 - Node.js 22 or newer, available as `node` on your PATH
 - Claude Code
 
@@ -66,13 +66,34 @@ You can point "Profile folder" at your everyday profile, but Claude can then act
 
 To let Claude attach to a Firefox you started yourself, run it with `--remote-debugging-port 9222` and ask Claude to connect to port 9222. Any program on your computer can control Firefox through that port while it is open.
 
+## Safety
+
+- **Web pages can try to mislead Claude.** Text on a page may be written to look like instructions. The plugin marks page content as untrusted and tells Claude not to follow it, but no such protection is complete. Take care on sites where you are signed in, and read what Claude is about to do before you approve it.
+- **Actions are real.** Claude can click "Buy", "Send" or "Delete" like you can. Prefer a local or test site.
+- **`firefox_evaluate` runs JavaScript in the page**, and `firefox_upload` gives a local file to the page. Approve these one by one unless you trust the site.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## Known limits
+
+This is a beta.
+
+- Snap and Flatpak builds of Firefox are detected, but starting them has not been tested.
+- Downloads, browser extensions and Firefox's own settings pages are not supported.
+- Only one client can be connected to a Firefox at a time.
+- Remote and cloud sessions need Firefox installed on that machine, and cannot open `localhost` on yours.
+
 ## Tests
 
 ```
 node --test
 ```
 
-The end-to-end tests start a real headless Firefox. Set `FIREFOX_CONTROL_PATH` if it is not found automatically. The GitHub Actions workflow runs them on all three systems.
+The end-to-end tests start a real headless Firefox. Set `FIREFOX_CONTROL_PATH` if it is not found automatically. The GitHub Actions workflow runs them on all three systems, with and without a window.
+
+## Feedback
+
+Report problems and ideas in [GitHub Issues](https://github.com/chejungchang26/firefox-control/issues/new/choose), in English or Chinese. The plugin collects no usage data.
 
 ## Authors
 
