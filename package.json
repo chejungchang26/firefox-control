@@ -1,8 +1,17 @@
 {
   "name": "firefox-control",
-  "version": "0.1.0-beta.3",
-  "private": true,
+  "version": "0.1.0-beta.4",
+  "mcpName": "io.github.chejungchang26/firefox-control",
+  "description": "MCP server that controls Firefox on Windows, macOS and Linux: navigate, read pages, click, type, take screenshots and inspect console errors.",
+  "keywords": ["mcp", "mcp-server", "firefox", "browser", "automation", "webdriver-bidi"],
+  "author": "CHE JUNG CHANG and Claude (AI)",
+  "license": "MIT",
+  "homepage": "https://github.com/chejungchang26/firefox-control#readme",
+  "bugs": "https://github.com/chejungchang26/firefox-control/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/chejungchang26/firefox-control.git" },
   "type": "module",
+  "bin": { "firefox-control": "server/index.mjs" },
+  "files": ["server"],
   "engines": { "node": ">=22" },
   "scripts": { "test": "node --test" }
 }

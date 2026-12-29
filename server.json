@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.chejungchang26/firefox-control",
+  "title": "Firefox Control",
+  "description": "Control Firefox on Windows, macOS and Linux: open pages, click, type, screenshot, debug.",
+  "repository": {
+    "url": "https://github.com/chejungchang26/firefox-control",
+    "source": "github"
+  },
+  "version": "0.1.0-beta.4",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "firefox-control",
+      "version": "0.1.0-beta.4",
+      "runtimeHint": "npx",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "FIREFOX_CONTROL_PATH",
+          "description": "Full path to the Firefox executable. Leave empty to detect it automatically."
+        },
+        {
+          "name": "FIREFOX_CONTROL_HEADLESS",
+          "description": "auto shows a window when a display is available.",
+          "default": "auto",
+          "choices": ["auto", "true", "false"]
+        },
+        {
+          "name": "FIREFOX_CONTROL_PROFILE",
+          "description": "Firefox profile folder. Leave empty for a dedicated profile, separate from your everyday one."
+        }
+      ]
+    }
+  ]
+}

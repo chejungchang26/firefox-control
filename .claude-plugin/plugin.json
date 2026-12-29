@@ -1,6 +1,6 @@
 {
   "name": "firefox-control",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "description": "Control Firefox from Claude Code on Windows, macOS and Linux: navigate, read pages, click, type, take screenshots and inspect console errors.",
   "author": {
     "name": "CHE JUNG CHANG and Claude (AI)",

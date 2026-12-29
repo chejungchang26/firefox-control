@@ -72,3 +72,16 @@ test('plugin.json does not map a variable to itself, which Claude Code leaves un
   const { mcpServers } = JSON.parse(fs.readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8'));
   for (const [name, value] of Object.entries(mcpServers.firefox.env)) assert.notEqual(value, `\${${name}}`);
 });
+
+test('every manifest names the same server and version', () => {
+  const read = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const pkg = JSON.parse(read('package.json'));
+  const listing = JSON.parse(read('server.json'));
+  assert.equal(listing.name, pkg.mcpName);
+  assert.equal(listing.packages[0].identifier, pkg.name);
+  assert.ok(listing.description.length <= 100);
+  for (const v of [listing.version, listing.packages[0].version, JSON.parse(read('.claude-plugin/plugin.json')).version]) {
+    assert.equal(v, pkg.version);
+  }
+  assert.ok(read('server/index.mjs').includes(`'${pkg.version}'`));
+});

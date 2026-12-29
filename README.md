@@ -48,7 +48,7 @@ VS Code: run **Chat: Install Plugin from Source** from the Command Palette and e
 
 Tools that run only in a browser or on a phone, such as grok.com, cannot start a program on your computer, so the plugin does not work there.
 
-The options below belong to Claude Code. Elsewhere the plugin uses the defaults.
+The options below belong to Claude Code. Elsewhere, set the environment variables `FIREFOX_CONTROL_PATH`, `FIREFOX_CONTROL_HEADLESS` and `FIREFOX_CONTROL_PROFILE` instead.
 
 ## Use
 
@@ -125,9 +125,9 @@ Still stuck? [Open an issue](https://github.com/chejungchang26/firefox-control/i
 
 ## Test matrix
 
-For version 0.1.0-beta.3. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+For version 0.1.0-beta.4. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
 
-**Systems.** The full suite of 18 tests, which drives a real Firefox:
+**Systems.** The full suite of 19 tests, which drives a real Firefox:
 
 | System | Firefox | With a window | Headless |
 | --- | --- | --- | --- |
