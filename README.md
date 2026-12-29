@@ -125,9 +125,9 @@ Still stuck? [Open an issue](https://github.com/chejungchang26/firefox-control/i
 
 ## Test matrix
 
-For version 0.1.0-beta.2. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+For version 0.1.0-beta.3. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
 
-**Systems.** The full suite of 17 tests, which drives a real Firefox:
+**Systems.** The full suite of 18 tests, which drives a real Firefox:
 
 | System | Firefox | With a window | Headless |
 | --- | --- | --- | --- |

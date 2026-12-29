@@ -16,7 +16,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ffc-'));
 
 function connect() {
   const child = spawn(process.execPath, [SERVER], {
-    env: { FIREFOX_CONTROL_HEADLESS: 'true', FIREFOX_CONTROL_DATA: path.join(tmp, 'data'), FIREFOX_CONTROL_PROFILE: '${user_config.profile_dir}', ...process.env },
+    env: { FIREFOX_CONTROL_HEADLESS: 'true', FIREFOX_CONTROL_DATA: path.join(tmp, 'data'), CLAUDE_PLUGIN_OPTION_PROFILE_DIR: '${user_config.profile_dir}', ...process.env },
     stdio: ['pipe', 'pipe', 'inherit'],
   });
   const waiting = new Map();

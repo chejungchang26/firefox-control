@@ -82,11 +82,7 @@ export function findFirefox(explicit, sys = realSystem()) {
     return { command: 'flatpak', args: ['run', FLATPAK_ID], kind: 'flatpak' };
   }
 
-  const install = {
-    win32: 'winget install Mozilla.Firefox',
-    darwin: 'brew install --cask firefox',
-  }[platform] ?? 'your package manager, or https://www.firefox.com';
-  throw new Error(`Firefox was not found on this computer. Install it (${install}), or set the plugin's "Firefox path" option.`);
+  throw new Error(`Firefox was not found on this computer. Get it from www.firefox.com, or set the plugin's "Firefox path" option.`);
 }
 
 function describe(exe, sys) {

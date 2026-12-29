@@ -1,6 +1,7 @@
 // Per-OS logic, checked with a fake system so every platform is covered on any machine.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { findFirefox, resolveHeadless, profileRoot } from '../server/firefox.mjs';
 import { parseKeys, checkUrl } from '../server/browser.mjs';
 
@@ -41,8 +42,8 @@ test('Linux: package, snap wrapper and flatpak', () => {
 });
 
 test('a missing Firefox gives install advice', () => {
-  assert.throws(() => findFirefox('', fake('win32', [])), /winget/);
-  assert.throws(() => findFirefox('', fake('darwin', [])), /brew/);
+  assert.throws(() => findFirefox('', fake('win32', [])), /www\.firefox\.com/);
+  assert.throws(() => findFirefox('', fake('darwin', [])), /www\.firefox\.com/);
   assert.throws(() => findFirefox('/nope', fake('linux', [])), /configured path/);
 });
 
@@ -65,4 +66,9 @@ test('URLs', () => {
   assert.equal(checkUrl('example.com:8443'), 'https://example.com:8443/');
   assert.equal(checkUrl('file:///tmp/a.html'), 'file:///tmp/a.html');
   for (const bad of ['javascript:alert(1)', 'about:config', 'chrome://browser/content/']) assert.throws(() => checkUrl(bad), /Refusing/);
+});
+
+test('plugin.json does not map a variable to itself, which Claude Code leaves unexpanded', () => {
+  const { mcpServers } = JSON.parse(fs.readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8'));
+  for (const [name, value] of Object.entries(mcpServers.firefox.env)) assert.notEqual(value, `\${${name}}`);
 });

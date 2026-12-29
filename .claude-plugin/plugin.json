@@ -1,6 +1,6 @@
 {
   "name": "firefox-control",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "description": "Control Firefox from Claude Code on Windows, macOS and Linux: navigate, read pages, click, type, take screenshots and inspect console errors.",
   "author": {
     "name": "CHE JUNG CHANG and Claude (AI)",
@@ -43,10 +43,9 @@
         "${CLAUDE_PLUGIN_ROOT}/server/index.mjs"
       ],
       "env": {
-        "FIREFOX_CONTROL_PATH": "${user_config.firefox_path}",
-        "FIREFOX_CONTROL_HEADLESS": "${user_config.headless}",
-        "FIREFOX_CONTROL_PROFILE": "${user_config.profile_dir}",
-        "FIREFOX_CONTROL_DATA": "${CLAUDE_PLUGIN_DATA}"
+        "CLAUDE_PLUGIN_OPTION_FIREFOX_PATH": "${user_config.firefox_path}",
+        "CLAUDE_PLUGIN_OPTION_HEADLESS": "${user_config.headless}",
+        "CLAUDE_PLUGIN_OPTION_PROFILE_DIR": "${user_config.profile_dir}"
       }
     }
   }
