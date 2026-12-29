@@ -97,6 +97,12 @@ test('MCP handshake and tool list', async () => {
   assert.equal(init.result.protocolVersion, '2025-06-18');
   const { result } = await ff.rpc('tools/list');
   assert.ok(result.tools.length > 15);
+  for (const t of result.tools) {
+    assert.ok(t.title && t.annotations.title, `${t.name} needs a title`);
+    assert.equal(typeof t.annotations.readOnlyHint, 'boolean', t.name);
+    assert.equal(typeof t.annotations.destructiveHint, 'boolean', t.name);
+    assert.ok(!(t.annotations.readOnlyHint && t.annotations.destructiveHint), t.name);
+  }
   assert.equal((await ff.rpc('nope')).error.code, -32601);
   assert.match(await ff.fail('click', {}), /Missing parameter: ref/);
   assert.match(await ff.call('status'), /Running: no/);

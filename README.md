@@ -4,6 +4,8 @@ A Claude Code plugin that lets Claude control Firefox on Windows, macOS and Linu
 
 It talks to Firefox over WebDriver BiDi, the automation protocol built into Firefox. There is nothing else to install: no geckodriver, no npm packages, no browser extension.
 
+This is an independent project. It is not made, endorsed or supported by Mozilla or Anthropic. Firefox is a trademark of the Mozilla Foundation.
+
 ## Requirements
 
 - Firefox 153 or newer (tested with 162 and ESR 153; older versions may work)
@@ -52,6 +54,13 @@ The options below belong to Claude Code. Elsewhere the plugin uses the defaults.
 
 Ask in plain words ("open localhost:3000 in Firefox and check that the login form works"), or run `/firefox-control:firefox <task>`.
 
+### Examples
+
+- **Test a web app:** "Open localhost:3000 in Firefox, sign up with a made-up user, and check that the welcome message appears. Tell me about any console errors."
+- **Check a layout:** "Take screenshots of example.com at 390 and 1280 pixels wide, and tell me what breaks on the narrow one."
+- **Find a bug:** "Open localhost:5173/cart in Firefox, click Checkout, and find out why nothing happens. Look at the console and at failed requests."
+- **Read a page:** "Open https://www.iana.org/help/example-domains in Firefox and summarize it."
+
 | Tools | Purpose |
 | --- | --- |
 | `firefox_navigate`, `firefox_tabs` | Open pages, go back or forward, manage tabs |
@@ -89,9 +98,34 @@ You can point "Profile folder" at your everyday profile, but Claude can then act
 
 To let Claude attach to a Firefox you started yourself, run it with `--remote-debugging-port 9222` and ask Claude to connect to port 9222. Any program on your computer can control Firefox through that port while it is open.
 
+## Privacy
+
+- The plugin has no server, no account, and no telemetry. Its author receives nothing.
+- It runs on your computer and talks to Firefox over a local connection.
+- What it reads from a page (text, screenshots, console messages, script results) goes to the AI tool you use it with, such as Claude Code, and is handled under that tool's own privacy terms.
+- The websites you open see a normal visit from Firefox. Firefox itself may contact Mozilla, as it always does.
+- Cookies, logins and history are kept in the plugin's own Firefox profile on your computer. `firefox_status` shows the folder while Firefox is running. To erase them, close Firefox and delete that folder.
+- Screenshots are written to disk only when a path is given.
+
+## Troubleshooting
+
+First ask Claude to "run firefox_status". It shows your system, the Firefox that was found, and whether it is running.
+
+| Problem | What to do |
+| --- | --- |
+| "Firefox was not found" | Install Firefox, or set the "Firefox path" option |
+| "This plugin needs Node.js 22 or newer", or the server does not start | Check `node --version`, then install a newer Node.js and restart your tool |
+| "Firefox did not start" | Close Firefox windows that use the same profile, then try again |
+| "uses a temporary profile" | Another session is using the plugin. Close it to get your saved logins back |
+| No window appears | Set "Headless mode" to `false`. Linux without a display has no window |
+| "covered by" when clicking | A banner or pop-up is in the way. Ask Claude to close it |
+| "dialog is open" | Ask Claude to accept or dismiss it |
+
+Still stuck? [Open an issue](https://github.com/chejungchang26/firefox-control/issues/new/choose).
+
 ## Test matrix
 
-For version 0.1.0-beta. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+For version 0.1.0-beta.2. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
 
 **Systems.** The full suite of 17 tests, which drives a real Firefox:
 
