@@ -1,0 +1,12 @@
+{
+  "name": "firefox-control-marketplace",
+  "description": "Marketplace for the firefox-control plugin",
+  "owner": { "name": "CHE JUNG CHANG" },
+  "plugins": [
+    {
+      "name": "firefox-control",
+      "source": "./",
+      "description": "Control Firefox from Claude Code on Windows, macOS and Linux."
+    }
+  ]
+}

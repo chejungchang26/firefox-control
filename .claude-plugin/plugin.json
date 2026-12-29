@@ -1,0 +1,51 @@
+{
+  "name": "firefox-control",
+  "version": "0.1.0",
+  "description": "Control Firefox from Claude Code on Windows, macOS and Linux: navigate, read pages, click, type, take screenshots and inspect console errors.",
+  "author": {
+    "name": "CHE JUNG CHANG and Claude (AI)",
+    "url": "https://github.com/chejungchang26"
+  },
+  "license": "MIT",
+  "keywords": [
+    "firefox",
+    "browser",
+    "automation",
+    "webdriver-bidi",
+    "mcp"
+  ],
+  "userConfig": {
+    "firefox_path": {
+      "type": "string",
+      "title": "Firefox path",
+      "description": "Full path to the Firefox executable. Leave empty to detect it automatically.",
+      "default": ""
+    },
+    "headless": {
+      "type": "string",
+      "title": "Headless mode",
+      "description": "auto (show a window when a display is available), true or false.",
+      "default": "auto"
+    },
+    "profile_dir": {
+      "type": "string",
+      "title": "Profile folder",
+      "description": "Firefox profile to use. Leave empty for a dedicated profile that is separate from your everyday one.",
+      "default": ""
+    }
+  },
+  "mcpServers": {
+    "firefox": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/server/index.mjs"
+      ],
+      "env": {
+        "FIREFOX_CONTROL_PATH": "${user_config.firefox_path}",
+        "FIREFOX_CONTROL_HEADLESS": "${user_config.headless}",
+        "FIREFOX_CONTROL_PROFILE": "${user_config.profile_dir}",
+        "FIREFOX_CONTROL_DATA": "${CLAUDE_PLUGIN_DATA}"
+      }
+    }
+  }
+}
