@@ -1,22 +1,53 @@
-# Started by hand from the Actions tab. Publishes the version in package.json to npm
-# (skipped when it is already there), then lists it in the MCP Registry.
+# Releases a new version by itself: when the version in package.json changes on main, it runs all tests,
+# then publishes to npm, the MCP Registry and GitHub Releases, with the notes from CHANGELOG.md.
+# If a test fails, nothing is published. Started by hand for a version that is already out, it only updates the notes.
 # npm needs this repository and file set as the package's trusted publisher.
 name: publish
 on:
+  push:
+    branches: [main]
+    paths: [package.json]
   workflow_dispatch:
     inputs:
       check_only:
-        description: Only check that npm accepts this workflow, and publish nothing
+        description: Rehearse. Run the tests and check the npm login and notes, but publish nothing
         type: boolean
         default: false
 permissions:
   contents: read
-  id-token: write
+concurrency: publish
 jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      new: ${{ steps.plan.outputs.new }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: plan
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./package.json").version')"
+          node scripts/release-notes.mjs "$version" | tee -a "$GITHUB_STEP_SUMMARY"
+          tag="$(git ls-remote --tags origin "refs/tags/v$version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "new=$([ -z "$tag" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: plan
+    if: needs.plan.outputs.new == 'true' || inputs.check_only
+    uses: ./.github/workflows/test.yml
+
   check:
+    needs: [plan, test]
     if: inputs.check_only
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -27,10 +58,15 @@ jobs:
         run: |
           npm publish --dry-run --access public --tag latest --loglevel verbose 2>&1 | tee log.txt || true
           grep -q 'oidc Successfully retrieved' log.txt
+
   publish:
-    if: github.ref == 'refs/heads/main' && !inputs.check_only
+    needs: [plan, test]
+    if: needs.plan.outputs.new == 'true' && !inputs.check_only
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     env:
       MCP_PUBLISHER_VERSION: v1.8.28
     steps:
@@ -39,10 +75,6 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - name: Test
-        run: node --test
-        env:
-          FIREFOX_CONTROL_HEADLESS: true
       - name: Publish to npm
         run: |
           spec="$(node -p 'const p = require("./package.json"); `${p.name}@${p.version}`')"
@@ -72,3 +104,26 @@ jobs:
         run: |
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
+
+  release:
+    needs: [plan, publish]
+    if: ${{ !cancelled() && !inputs.check_only && needs.plan.result == 'success' && (needs.publish.result == 'success' || needs.plan.outputs.new == 'false') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create the GitHub release, or update its notes
+        run: |
+          set -euo pipefail
+          node scripts/release-notes.mjs "$VERSION" > notes.md
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            gh release edit "v$VERSION" --notes-file notes.md
+          else
+            pre=""; case "$VERSION" in *-*) pre=--prerelease ;; esac
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md $pre
+          fi

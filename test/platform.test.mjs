@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { findFirefox, resolveHeadless, profileRoot, profileName, projectRoot } from '../server/firefox.mjs';
 import { parseKeys, checkUrl } from '../server/browser.mjs';
+import { releaseNotes } from '../scripts/release-notes.mjs';
 import { maskUrl, parseSites, urlAllowed } from '../server/limits.mjs';
 
 const fake = (platform, files, { env = {}, run = () => '', heads = {} } = {}) => ({
@@ -113,7 +114,7 @@ test('plugin.json does not map a variable to itself, which Claude Code leaves un
   for (const [name, value] of Object.entries(mcpServers.firefox.env)) assert.notEqual(value, `\${${name}}`);
 });
 
-test('every manifest names the same server and version', () => {
+test('every manifest names the same server and version, and the version has notes', () => {
   const read = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
   const pkg = JSON.parse(read('package.json'));
   const listing = JSON.parse(read('server.json'));
@@ -124,4 +125,6 @@ test('every manifest names the same server and version', () => {
     assert.equal(v, pkg.version);
   }
   assert.ok(read('server/index.mjs').includes(`'${pkg.version}'`));
+  assert.ok(releaseNotes(read('CHANGELOG.md'), pkg.version).length > 100, 'a release needs notes');
+  assert.throws(() => releaseNotes(read('CHANGELOG.md'), '9.9.9'), /no notes/);
 });

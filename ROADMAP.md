@@ -55,6 +55,7 @@ Ideas that are not accepted or refused yet. They need someone who would use them
 - We take the issues of a version from top to bottom, and finish a version before starting the next. The one exception: 0.1.0 depends on people trying the plugin on their own systems, so work on 0.2 goes on while it waits.
 - An issue is done when every box under "Done when" is ticked, the tests pass on Windows, macOS and Linux, and the README is updated. Then it is closed.
 - A version is released when all its issues are closed. A beta can come earlier, to get feedback.
+- To release, add the notes to `CHANGELOG.md` and raise the version number everywhere. GitHub then runs all tests and publishes only if they pass.
 
 ## How requests are handled
 

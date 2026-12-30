@@ -1,5 +1,5 @@
 name: test
-on: [push, pull_request]
+on: [push, pull_request, workflow_call]
 permissions:
   contents: read
 jobs:
@@ -9,6 +9,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         window: [headless, headed]
+        firefox: [latest]
+        include:
+          - { os: ubuntu-latest, window: headless, firefox: esr }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 8
     steps:
@@ -19,6 +22,12 @@ jobs:
       - name: Install Firefox (macOS)
         if: runner.os == 'macOS'
         run: brew install --cask firefox
+      - name: Install Firefox ESR
+        if: matrix.firefox == 'esr'
+        run: |
+          curl -fsSL 'https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=linux64&lang=en-US' | tar xJ -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/firefox/firefox" --version
+          echo "FIREFOX_CONTROL_PATH=$RUNNER_TEMP/firefox/firefox" >> "$GITHUB_ENV"
       - name: Test
         run: ${{ (runner.os == 'Linux' && matrix.window == 'headed') && 'xvfb-run -a node --test' || 'node --test' }}
         env:
