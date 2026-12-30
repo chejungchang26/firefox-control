@@ -2,13 +2,33 @@
 # (skipped when it is already there), then lists it in the MCP Registry.
 # npm needs this repository and file set as the package's trusted publisher.
 name: publish
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: Only check that npm accepts this workflow, and publish nothing
+        type: boolean
+        default: false
 permissions:
   contents: read
   id-token: write
 jobs:
+  check:
+    if: inputs.check_only
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Log in to npm without publishing
+        run: |
+          npm publish --dry-run --access public --tag latest --loglevel verbose 2>&1 | tee log.txt || true
+          grep -q 'oidc Successfully retrieved' log.txt
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.check_only
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
