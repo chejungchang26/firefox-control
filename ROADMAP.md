@@ -2,7 +2,7 @@
 
 What we plan for firefox-control, and which requests are still waiting for a decision. Plans can change, and there are no promised dates.
 
-Progress and discussion are in the linked issues. Last reviewed: 2026-12-29.
+Progress and discussion are in the linked issues. Last reviewed: 2026-12-30.
 
 ## 0.1.0: first stable release
 
@@ -14,17 +14,23 @@ Goal: every system and tool we claim to support has been tried in real use. See 
 
 You can help with all three: try it and [tell us](https://github.com/chejungchang26/firefox-control/issues/new/choose) what happened.
 
-## 0.2: safer and more useful
+## 0.2: safer, and good for several projects
 
-Goal: clear limits on what the AI can do. In order of priority, the first item first. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/2).
+Goal: clear limits on what the AI can do, and no mix-ups between projects. In order of priority. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/2).
 
-- [#4](https://github.com/chejungchang26/firefox-control/issues/4) Limit which sites the AI can open. **First priority.** It must also hold for redirects, links and new tabs
 - [#8](https://github.com/chejungchang26/firefox-control/issues/8) Use a separate Firefox profile for each project, so several projects can be tested at once
-- [#5](https://github.com/chejungchang26/firefox-control/issues/5) Add a read-only mode
-- [#6](https://github.com/chejungchang26/firefox-control/issues/6) Support downloads
+- [#4](https://github.com/chejungchang26/firefox-control/issues/4) Limit which sites the AI can open, also for redirects, links and new tabs
 - [#7](https://github.com/chejungchang26/firefox-control/issues/7) Show network requests
+- [#9](https://github.com/chejungchang26/firefox-control/issues/9) Reload a page without the cache
+- [#5](https://github.com/chejungchang26/firefox-control/issues/5) Add a read-only mode
 
-Downloads and network requests may move to a later version: [other tools](README.md#which-tool-should-i-use) already show network requests, so we do these when people ask for them here.
+## 0.3: everyday page work
+
+Goal: the actions that are still missing for normal page checks. In order of priority. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/3).
+
+- [#6](https://github.com/chejungchang26/firefox-control/issues/6) Support downloads
+- [#11](https://github.com/chejungchang26/firefox-control/issues/11) Drag and drop
+- [#10](https://github.com/chejungchang26/firefox-control/issues/10) Save a page as PDF
 
 ## Pending requests
 
@@ -32,16 +38,23 @@ Ideas that are not accepted or refused yet. They need someone who would use them
 
 | Idea | Asked by | What we need to know |
 | --- | --- | --- |
-| Save a page as PDF | Maintainers | Is a screenshot not enough? |
 | Dark mode, language, time zone and location for testing | Maintainers | Which of these do you test? |
+| Record a video of the page | Maintainers | Are screenshots not enough? Needs Firefox 154 or newer |
 | Accessibility checks, such as buttons without a name | Maintainers | Should the plugin do this, or a separate tool? |
 | Export a session as a repeatable test | Maintainers | Which test framework? |
 
 ## Not planned
 
+- **Performance profiler, script debugger, browser extensions, Android and Firefox's internal settings.** [Mozilla's Firefox MCP](https://github.com/mozilla/firefox-mcp) has them, and you can use both. This plugin stays small enough to read.
 - **Controlling Chrome or other browsers.** Good tools for that exist.
 - **Getting around CAPTCHAs or bot detection.** It invites abuse and can break a site's rules.
 - **Using your everyday Firefox profile by default.** The AI would get access to everything you are signed in to.
+
+## How we work through this page
+
+- We take the issues of a version from top to bottom, and finish a version before starting the next. The one exception: 0.1.0 depends on people trying the plugin on their own systems, so work on 0.2 goes on while it waits.
+- An issue is done when every box under "Done when" is ticked, the tests pass on Windows, macOS and Linux, and the README is updated. Then it is closed.
+- A version is released when all its issues are closed. A beta can come earlier, to get feedback.
 
 ## How requests are handled
 
