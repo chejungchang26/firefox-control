@@ -26,7 +26,9 @@ Use a screenshot only when the look of the page matters.
 - **"dialog is open"**: answer it with `firefox_dialog`. Ask the user first if accepting it confirms something important.
 - **Content has not loaded yet**: use `firefox_wait` with the text you expect.
 - **Firefox does not start**: call `firefox_status` and tell the user what it says.
-- **Testing a web app**: also check `firefox_console` with `level: "error"`.
+- **Testing a web app**: also check `firefox_console` with `level: "error"`. For wrong or slow data, look at `firefox_network`.
+- **CSS or JavaScript changes do not show**: reload with `action: "reload"` and `no_cache: true`.
+- **"not on the list of allowed sites"**: the user limits which sites you can open. Tell them which host was blocked. Do not look for a way around it, also not with other tools.
 
 ## Safety
 

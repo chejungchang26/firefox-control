@@ -14,9 +14,10 @@ import { Bidi } from '../server/bidi.mjs';
 const SERVER = fileURLToPath(new URL('../server/index.mjs', import.meta.url));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ffc-'));
 
-function connect() {
+function connect(env = {}, cwd = tmp) {
   const child = spawn(process.execPath, [SERVER], {
-    env: { FIREFOX_CONTROL_HEADLESS: 'true', FIREFOX_CONTROL_DATA: path.join(tmp, 'data'), CLAUDE_PLUGIN_OPTION_PROFILE_DIR: '${user_config.profile_dir}', ...process.env },
+    env: { FIREFOX_CONTROL_HEADLESS: 'true', FIREFOX_CONTROL_DATA: path.join(tmp, 'data'), CLAUDE_PLUGIN_OPTION_PROFILE_DIR: '${user_config.profile_dir}', ...process.env, CLAUDE_PROJECT_DIR: '', ...env },
+    cwd,
     stdio: ['pipe', 'pipe', 'inherit'],
   });
   const waiting = new Map();
@@ -59,6 +60,7 @@ const FORM = `<!doctype html><title>Form</title><h1>Sign up</h1>
 <div style="position:relative"><button>Under</button><div id="cover" style="position:absolute;inset:0;background:red">Cover</div></div>`;
 
 let site, port, ff;
+let styles = 0;
 before(async () => {
   site = http.createServer((req, res) => {
     const pages = {
@@ -67,9 +69,11 @@ before(async () => {
       '/frames': `<title>Frames</title><div style="height:1500px">tall</div><iframe src="http://localhost:${port}/inner" width="300" height="200"></iframe>`,
       '/inner': '<div style="height:400px">inner top</div><input aria-label="Inner field"><button onclick="this.textContent = \'pressed \' + document.querySelector(\'input\').value">Inner button</button>',
       '/leave': '<title>Leave</title><button>x</button><script>addEventListener("beforeunload", e => e.preventDefault())</script>',
+      '/cached': '<title>Cached</title><link rel="stylesheet" href="/style.css"><p>x</p>',
       '/csp': '<title>CSP</title><p>strict</p>',
     };
-    const body = pages[req.url];
+    if (req.url === '/style.css') return res.writeHead(200, { 'content-type': 'text/css', 'cache-control': 'max-age=999' }).end(`body { color: rgb(0, 0, ${++styles}) }`);
+    const body = pages[req.url.replace(/^(\/cached)\?.*/, '$1')];
     const headers = { 'content-type': 'text/html; charset=utf-8' };
     if (req.url === '/csp') headers['content-security-policy'] = "default-src 'none'";
     res.writeHead(body ? 200 : 404, headers).end(body ?? 'nope');
@@ -218,14 +222,116 @@ test('screenshots, viewport, scrolling and strict CSP', async () => {
   assert.match(await ff.fail('evaluate', { expression: '(() => { throw new Error("oops") })()' }), /oops/);
 });
 
-test('a second session gets its own profile, and restarting works', async () => {
+test('a second session in the same project gets a temporary profile, and restarting works', async () => {
   const other = connect();
   assert.match(await other.call('navigate', { url: base() }), /temporary profile[^]*Page: Form/);
   await other.stop();
-  assert.deepEqual(fs.readdirSync(path.join(tmp, 'data')), ['profile']);
+  assert.deepEqual(fs.readdirSync(path.join(tmp, 'data')), ['projects']);
   await ff.call('close');
   assert.match(await ff.call('status'), /Running: no/);
   assert.match(await ff.call('navigate', { url: base() }), /^Page: Form/);
+});
+
+test('two projects run at once, each with its own remembered sign-in', async () => {
+  const dirs = ['shop', 'blog'].map((n) => path.join(tmp, n));
+  for (const d of dirs) fs.mkdirSync(path.join(d, '.git'), { recursive: true });
+  const cookie = (s) => s.call('evaluate', { expression: 'document.cookie' });
+  const visit = async (dir, check) => {
+    const s = connect({}, dir);
+    assert.match(await s.call('navigate', { url: base() }), /^Page: Form/); // no temporary profile
+    assert.match(await s.call('status'), new RegExp(`Profile: .*${path.basename(dir)}-[0-9a-f]{10}`));
+    await check(s);
+    return s;
+  };
+  const open = await Promise.all(dirs.map((d) => visit(d, (s) => s.call('evaluate', { expression: `document.cookie = "user=${path.basename(d)}; max-age=999"` }))));
+  await Promise.all(open.map(async (s, i) => assert.match(await cookie(s), new RegExp(`user=${path.basename(dirs[i])}\\n`))));
+  await Promise.all(open.map((s) => s.stop()));
+  const again = await visit(dirs[0], async (s) => assert.match(await cookie(s), /user=shop\n/));
+  await again.stop();
+});
+
+test('allowed sites: nothing else is contacted', async () => {
+  const hits = [];
+  const other = http.createServer((req, res) => (hits.push(req.url), res.writeHead(200, { 'access-control-allow-origin': '*' }).end('x')));
+  other.on('connection', () => hits.push('connection'));
+  await new Promise((r) => other.listen(0, r));
+  const bad = `http://localhost:${other.address().port}`;
+  const host = http.createServer((req, res) => {
+    if (req.url === '/redirect') return res.writeHead(302, { location: `${bad}/redirect` }).end();
+    if (req.url.endsWith('.js')) {
+      const fetchIt = `fetch('${bad}${req.url}', { mode: 'no-cors' }).catch(() => {})`;
+      return res.writeHead(200, { 'content-type': 'text/javascript' }).end(req.url === '/service.js' ? `oninstall = (e) => e.waitUntil(${fetchIt})` : fetchIt);
+    }
+    res.writeHead(200, { 'content-type': 'text/html' }).end(`<title>Home</title><a href="${bad}/link">Leave</a><a href="${bad}/tab" target="_blank">Tab</a><img src="${bad}/img"><iframe src="${bad}/frame"></iframe>
+      <script>fetch('${bad}/fetch').catch(() => {}); navigator.sendBeacon('${bad}/beacon', 'x'); new WebSocket('${bad.replace('http', 'ws')}/ws');
+      new Worker('/worker.js'); new SharedWorker('/shared.js'); navigator.serviceWorker.register('/service.js').then(() => navigator.serviceWorker.ready).then(() => document.title = 'Ready')</script>`);
+  });
+  await new Promise((r) => host.listen(0, r));
+  const good = `http://localhost:${host.address().port}`;
+  const dir = path.join(tmp, 'limited');
+  fs.mkdirSync(path.join(dir, '.git'), { recursive: true });
+
+  const s = connect({ FIREFOX_CONTROL_SITES: `localhost:${host.address().port}, *.example.com` }, dir);
+  const name = /not on the list of allowed sites\. .*FIREFOX_CONTROL_SITES/;
+  assert.match(await s.call('navigate', { url: good }), /Page: (Home|Ready)\n/);
+  await s.call('evaluate', { expression: 'navigator.serviceWorker.ready.then(() => new Promise((r) => setTimeout(r, 1000)))' });
+  assert.match(await s.call('network', { status: 'failed' }), /GET failed http:\/\/localhost:\d+\/img \(not on the list/);
+  assert.match(await s.fail('navigate', { url: `${bad}/direct` }), name);
+  assert.match(await s.fail('tabs', { action: 'new', url: 'http://example.com.evil.test/' }), name);
+  assert.match(await s.fail('navigate', { url: 'file:///tmp/x' }), /Local files/);
+  assert.match(await s.fail('navigate', { url: `${good}/redirect` }), name);
+  await s.call('navigate', { url: good });
+  const snap = await s.call('snapshot');
+  assert.match(await s.call('click', { ref: refFor(snap, 'Tab') }), /new tab opened/);
+  assert.match(await s.call('click', { ref: refFor(snap, 'Leave') }), name);
+  await s.call('close');
+  assert.match(await s.fail('launch', { connect_port: 9222 }), /Cannot attach/);
+  await s.stop();
+  assert.deepEqual(hits, []);
+
+  const free = connect({}, dir); // the same profile without the list
+  assert.match(await free.call('navigate', { url: `${bad}/free` }), /URL: .*\/free$/);
+  await free.stop();
+  assert.ok(hits.includes('/free'));
+  const wrong = connect({ FIREFOX_CONTROL_SITES: 'https://example.com/' });
+  assert.match(await wrong.fail('navigate', { url: good }), /not a valid allowed site/);
+  await wrong.stop();
+  for (const x of [other, host]) (x.closeAllConnections(), x.close());
+});
+
+test('read-only mode offers and accepts only tools that look', async () => {
+  const s = connect({ FIREFOX_CONTROL_READ_ONLY: 'true' }, path.join(tmp));
+  const names = async (c) => (await c.rpc('tools/list')).result.tools.map((t) => t.name.replace('firefox_', ''));
+  const look = ['status', 'launch', 'close', 'navigate', 'snapshot', 'screenshot', 'scroll', 'wait', 'tabs', 'dialog', 'console', 'network', 'resize'];
+  assert.deepEqual((await names(s)).sort(), look.sort());
+  for (const n of await names(ff)) if (!look.includes(n)) assert.match(await s.fail(n), /Read-only mode is on/, n);
+  await s.call('navigate', { url: base() });
+  assert.match(await s.call('snapshot'), /Sign up/);
+  assert.equal((await s.raw('screenshot')).content[0].type, 'image');
+  assert.match(await s.fail('screenshot', { save_path: path.join(tmp, 'no.png') }), /cannot be saved/);
+  assert.match(await s.fail('dialog', { accept: true }), /only be dismissed/);
+  await s.stop();
+});
+
+test('network requests and loading without the cache', async () => {
+  await ff.call('navigate', { url: `${base()}/cached?token=abc&page=2` });
+  const color = () => ff.call('evaluate', { expression: 'getComputedStyle(document.body).color' });
+  assert.match(await color(), /rgb\(0, 0, 1\)/);
+  const list = await ff.call('network', { url: '/cached' });
+  assert.match(list, /GET 200 \S+\/cached\?token=\*\*\*&page=2 \(text\/html, \d+ B, \d+ ms\)/);
+  await ff.call('navigate', { url: `${base()}/cached` });
+  assert.match(await color(), /rgb\(0, 0, 1\)/); // the server already has a newer file
+  assert.match(await ff.call('navigate', { action: 'reload', no_cache: true }), /Page: Cached/);
+  const fresh = (await color()).match(/rgb\(0, 0, (\d+)\)/)[1];
+  assert.ok(+fresh > 1);
+  await ff.call('navigate', { url: `${base()}/cached` });
+  assert.match(await color(), new RegExp(`rgb\\(0, 0, ${fresh}\\)`)); // cached again
+  assert.match(await ff.fail('navigate', { action: 'back', no_cache: true }), /not with back/);
+  await ff.call('navigate', { url: `${base()}/gone` });
+  assert.match(await ff.call('network', { status: '4xx' }), /GET 404 \S+\/gone/);
+  assert.match(await ff.call('network', { status: 'failed', limit: 1 }), /older requests not shown/);
+  assert.match(await ff.call('network', { url: 'no such address' }), /No matching/);
+  assert.match(await ff.fail('network', { status: 'bad' }), /404, 5xx or failed/);
 });
 
 test('attaches to a running Firefox and leaves it open', async () => {

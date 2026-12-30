@@ -7,12 +7,12 @@
     "url": "https://github.com/chejungchang26/firefox-control",
     "source": "github"
   },
-  "version": "0.1.0-beta.4",
+  "version": "0.2.0-beta.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "firefox-control",
-      "version": "0.1.0-beta.4",
+      "version": "0.2.0-beta.1",
       "runtimeHint": "npx",
       "transport": { "type": "stdio" },
       "environmentVariables": [
@@ -28,7 +28,17 @@
         },
         {
           "name": "FIREFOX_CONTROL_PROFILE",
-          "description": "Firefox profile folder. Leave empty for a dedicated profile, separate from your everyday one."
+          "description": "Firefox profile folder. Leave empty for a dedicated profile per project, separate from your everyday one."
+        },
+        {
+          "name": "FIREFOX_CONTROL_SITES",
+          "description": "Sites Firefox may contact, such as: localhost, *.example.com. Leave empty for no limit."
+        },
+        {
+          "name": "FIREFOX_CONTROL_READ_ONLY",
+          "description": "true to let the AI open and read pages, but not click, type or run JavaScript.",
+          "default": "false",
+          "choices": ["true", "false"]
         }
       ]
     }

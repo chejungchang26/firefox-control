@@ -1,9 +1,11 @@
 // Everything that differs between operating systems: finding, starting and stopping Firefox.
 import { spawn, execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { sitePrefs } from './limits.mjs';
 
 const FLATPAK_ID = 'org.mozilla.firefox';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -104,6 +106,34 @@ export function profileRoot(kind, dataDir, home = os.homedir()) {
   return dataDir || path.join(home, '.claude-firefox-control');
 }
 
+/** The project folder: the top of the Git repository, or the folder itself. Worktrees count as their main repository. */
+export function projectRoot(dir, home = os.homedir()) {
+  const real = (p) => {
+    try { return fs.realpathSync.native(p); } catch { return path.resolve(p); }
+  };
+  const start = real(dir);
+  for (let d = start; ; d = path.dirname(d)) {
+    const git = path.join(d, '.git');
+    const stat = d === real(home) ? undefined : fs.statSync(git, { throwIfNoEntry: false });
+    if (stat?.isFile()) {
+      const gitDir = fs.readFileSync(git, 'utf8').match(/^gitdir: (.+?)\s*$/m)?.[1];
+      const main = gitDir && path.resolve(d, gitDir).match(/^(.+)[\\/]\.git[\\/]worktrees[\\/][^\\/]+$/)?.[1];
+      return main ? real(main) : d;
+    }
+    if (stat) return d;
+    if (d === path.dirname(d)) break;
+  }
+  // Not a project: the tool was started from the home folder or the root of a disk.
+  return start === real(home) || start === path.dirname(start) ? null : start;
+}
+
+/** Where a project's profile lives, below profileRoot(). */
+export function profileName(project) {
+  if (!project) return 'profile';
+  const name = path.basename(project).replace(/[^\w.-]+/g, '-').slice(0, 30);
+  return path.join('projects', `${name}-${createHash('sha256').update(project).digest('hex').slice(0, 10)}`);
+}
+
 export function resolveHeadless(setting, sys = { platform: process.platform, env: process.env }) {
   if (setting === true || setting === 'true') return true;
   if (setting === false || setting === 'false') return false;
@@ -157,12 +187,22 @@ async function claimProfile(dir) {
   return lock;
 }
 
-export async function launchFirefox({ executable, headless, profile, dataDir, timeout = 60_000 }) {
+/** Firefox copies user.js into prefs.js, so take the site list out again when it is switched off. */
+function forgetSites(dir) {
+  const file = path.join(dir, 'prefs.js');
+  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  if (!text.includes('siteAllowed')) return;
+  const ours = Object.keys(sitePrefs([])).map((k) => `user_pref("${k}",`);
+  fs.writeFileSync(file, text.split('\n').filter((l) => !ours.some((o) => l.startsWith(o))).join('\n'));
+}
+
+export async function launchFirefox({ executable, headless, profile, dataDir, project, sites, timeout = 60_000 }) {
   const found = findFirefox(executable);
   const root = profileRoot(found.kind, dataDir);
   const notes = [];
-  let dir = profile || path.join(root, 'profile');
+  let dir = profile || path.join(root, profileName(project));
   let temporary = false;
+  if (profile && sites) throw new Error('The "Allowed sites" list needs the plugin\'s own profile. Clear the "Profile folder" option, or the list.');
   if (profile && !fs.existsSync(profile)) throw new Error(`The profile folder does not exist: ${profile}`);
   fs.mkdirSync(dir, { recursive: true });
   let lock = await claimProfile(dir);
@@ -170,10 +210,11 @@ export async function launchFirefox({ executable, headless, profile, dataDir, ti
     if (profile) throw new Error(`The profile ${profile} is already in use by another Firefox or Claude session.`);
     dir = fs.mkdtempSync(path.join(root, 'temp-'));
     temporary = true;
-    notes.push('The shared profile is in use by another session, so this one uses a temporary profile (no saved logins).');
+    notes.push('The profile of this project is in use by another session, so this one uses a temporary profile (no saved logins).');
   }
   if (!profile) {
-    fs.writeFileSync(path.join(dir, 'user.js'), Object.entries(PREFS).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});\n`).join(''));
+    if (!sites) forgetSites(dir);
+    fs.writeFileSync(path.join(dir, 'user.js'), Object.entries({ ...PREFS, ...(sites && sitePrefs(sites)) }).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});\n`).join(''));
   }
   const portFile = path.join(dir, 'WebDriverBiDiServer.json');
   fs.rmSync(portFile, { force: true });

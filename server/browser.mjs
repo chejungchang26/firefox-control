@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { Bidi, toLocal, fromRemote } from './bidi.mjs';
 import { launchFirefox, resolveHeadless } from './firefox.mjs';
 import * as page from './page.mjs';
+import { BLOCKED, blockedMessage, maskUrl, urlAllowed } from './limits.mjs';
 
 const SANDBOX = 'claude-firefox-control';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -55,12 +56,14 @@ export class Browser {
     this.refs = new Map(); // ref -> context id
     this.nextRef ??= 1; // never reused, so an old ref cannot hit a new element
     this.log = [];
+    this.requests = [];
     this.dialogWaiters = new Set();
   }
 
   async start({ headless, connectPort } = {}) {
     if (this.bidi) throw new Error('Firefox is already running. Close it first to change how it starts.');
     if (typeof WebSocket === 'undefined') throw new Error(`This plugin needs Node.js 22 or newer (found ${process.version}).`);
+    if (connectPort && this.options.sites) throw new Error('Cannot attach to a running Firefox while the "Allowed sites" list is on, because the list is set when Firefox starts.');
     let proc = null;
     let bidi;
     try {
@@ -81,6 +84,7 @@ export class Browser {
       const { contexts } = await bidi.send('browsingContext.getTree', { maxDepth: 0 });
       for (const c of contexts) this.#tab(c.context);
       this.active = contexts.at(-1)?.context ?? null;
+      if (this.options.sites) await this.#checkLimits();
     } catch (e) {
       bidi?.close();
       this.reset();
@@ -88,6 +92,24 @@ export class Browser {
       throw e;
     }
     return this;
+  }
+
+  /** A company policy can overrule the proxy rule. Then refuse to run, rather than run without a limit. */
+  async #checkLimits() {
+    const { context } = await this.bidi.send('browsingContext.create', { type: 'tab', background: true });
+    const result = await this.bidi.send('browsingContext.navigate', { context, url: 'http://blocked.invalid/', wait: 'complete' }).then(() => 'opened', (e) => e.message);
+    await this.bidi.send('browsingContext.close', { context });
+    this.log = [];
+    this.requests = [];
+    if (!result.includes(BLOCKED)) throw new Error('The "Allowed sites" list does not work in this Firefox, so it was not started. Another proxy setting, such as a company policy, may overrule it.');
+  }
+
+  #address(input) {
+    const url = checkUrl(input);
+    if (!this.options.sites) return url;
+    if (url.startsWith('file:')) throw new Error('Local files cannot be opened while the "Allowed sites" list is on.');
+    if (!urlAllowed(this.options.sites, url)) throw new Error(blockedMessage(url));
+    return url;
   }
 
   #tab(id) {
@@ -98,6 +120,13 @@ export class Browser {
   #record(entry) {
     this.log.push(entry);
     if (this.log.length > 500) this.log.shift();
+  }
+
+  #request(e, result) {
+    const { requestTime, responseEnd } = e.request.timings ?? {};
+    const ms = responseEnd > requestTime ? Math.round(responseEnd - requestTime) : null;
+    this.requests.push({ tab: e.context, method: e.request.method, url: maskUrl(e.request.url), ms, ...result });
+    if (this.requests.length > 1000) this.requests.shift();
   }
 
   #listen(bidi) {
@@ -125,9 +154,16 @@ export class Browser {
     });
     on(['log.entryAdded'], (e) => this.#record({ tab: e.source?.context, level: e.level, text: e.text ?? '', url: e.stackTrace?.callFrames?.[0]?.url }));
     on(['network.responseCompleted'], (e) => {
-      if (e.response.status >= 400) this.#record({ tab: e.context, level: 'network', text: `${e.request.method} ${e.request.url} -> ${e.response.status}` });
+      const { status, mimeType, bytesReceived, fromCache } = e.response;
+      this.#request(e, { status, type: mimeType?.split(';')[0], bytes: bytesReceived, cached: fromCache });
+      if (status >= 400) this.#record({ tab: e.context, level: 'network', text: `${e.request.method} ${maskUrl(e.request.url)} -> ${status}` });
     });
-    on(['network.fetchError'], (e) => this.#record({ tab: e.context, level: 'network', text: `${e.request.method} ${e.request.url} failed: ${e.errorText}` }));
+    on(['network.fetchError'], (e) => {
+      const blocked = !urlAllowed(this.options.sites, e.request.url);
+      const error = blocked ? 'not on the list of allowed sites' : e.errorText;
+      this.#request(e, { error });
+      this.#record({ tab: e.context, level: 'network', text: `${e.request.method} ${maskUrl(e.request.url)} ${blocked ? 'blocked' : 'failed'}: ${error}` });
+    });
     on(['disconnected'], () => {
       if (this.bidi !== bidi) return;
       const proc = this.proc;
@@ -214,16 +250,29 @@ export class Browser {
     const { contexts } = await this.bidi.send('browsingContext.getTree', { root: this.active, maxDepth: 0 });
     const title = await this.call(() => document.title, []).then((r) => r.value, () => '');
     const loading = this.tabs.get(this.active)?.loading ? ' (still loading)' : '';
-    return `Page: ${title || '(no title)'}\nURL: ${contexts[0].url}${loading}`;
+    const { url } = contexts[0];
+    const blocked = urlAllowed(this.options.sites, url) ? '' : `\nThis page was not opened: ${blockedMessage(url)}`;
+    return `Page: ${title || '(no title)'}\nURL: ${url}${loading}${blocked}`;
   }
 
-  async navigate({ url, action }) {
+  async navigate({ url, action, no_cache }) {
+    if (no_cache) {
+      if (action && action !== 'reload') throw new Error('no_cache works with url or reload, not with back or forward.');
+      const contexts = [this.active];
+      await this.bidi.send('network.setCacheBehavior', { cacheBehavior: 'bypass', contexts });
+      try {
+        return await this.navigate({ url, action });
+      } finally {
+        await this.bidi?.send('network.setCacheBehavior', { cacheBehavior: 'default', contexts }).catch(() => {}); // the tab may be gone
+      }
+    }
     const context = this.active;
     if (url) {
-      const target = checkUrl(url);
+      const target = this.#address(url);
       try {
         await this.bidi.send('browsingContext.navigate', { context, url: target, wait: 'complete' });
       } catch (e) {
+        if (this.options.sites && e.message.includes(BLOCKED)) throw new Error(`The page led to a site that is not allowed.\n${await this.where()}`);
         if (e.code !== 'timeout') throw e;
       }
     } else if (action === 'reload') {
@@ -361,6 +410,7 @@ export class Browser {
   }
 
   async screenshot({ ref, full_page = false, save_path }) {
+    if (save_path && this.options.readOnly) throw new Error('Read-only mode is on, so screenshots cannot be saved to a file.');
     const params = { context: this.active, origin: full_page ? 'document' : 'viewport', format: { type: 'image/png' } };
     if (ref) {
       const { context, node } = await this.element(ref, 'focus');
@@ -401,7 +451,7 @@ export class Browser {
 
   async tabsAction({ action, index, url }) {
     if (action === 'new') {
-      const target = url && checkUrl(url);
+      const target = url && this.#address(url);
       this.active = (await this.bidi.send('browsingContext.create', { type: 'tab' })).context;
       this.#tab(this.active);
       if (target) await this.navigate({ url: target });
@@ -423,6 +473,7 @@ export class Browser {
   }
 
   async dialog({ accept, text }) {
+    if (accept && this.options.readOnly) throw new Error('Read-only mode is on, so dialogs can only be dismissed (accept: false).');
     const open = this.tabs.get(this.active)?.dialog;
     if (!open) throw new Error('No dialog is open in this tab.');
     await this.bidi.send('browsingContext.handleUserPrompt', { context: this.active, accept, ...(text !== undefined && { userText: text }) });
@@ -440,6 +491,25 @@ export class Browser {
     if (clear) this.log = [];
     if (!rows.length) return 'No messages.';
     return rows.map((e) => `[${e.level}] ${e.text.slice(0, 500)}${e.url ? ` (${e.url})` : ''}`).join('\n');
+  }
+
+  network({ url, status, limit = 30 }) {
+    if (status && !/^(failed|[1-5]xx|\d{3})$/.test(status)) throw new Error('Use a status such as 404, 5xx or failed.');
+    const wanted = (r) => {
+      if (!status) return true;
+      if (status === 'failed') return !!r.error || r.status >= 400;
+      return status.endsWith('xx') ? Math.floor(r.status / 100) === +status[0] : r.status === +status;
+    };
+    const all = this.requests.filter((r) => (!r.tab || r.tab === this.active || !this.tabs.has(r.tab)) && (!url || r.url.includes(url)) && wanted(r));
+    if (!all.length) return 'No matching requests.';
+    const size = (n) => (n < 1024 ? `${n} B` : `${Math.round(n / 1024)} KB`);
+    const rows = all.slice(-limit).map((r) => {
+      const facts = r.error ? [r.error] : [r.type, r.cached ? 'from cache' : size(r.bytes)];
+      if (r.ms !== null) facts.push(`${r.ms} ms`);
+      return `${r.method} ${r.error ? 'failed' : r.status} ${r.url.length > 200 ? `${r.url.slice(0, 200)}...` : r.url} (${facts.filter(Boolean).join(', ')})`;
+    });
+    const older = all.length - rows.length;
+    return `${older ? `[${older} older requests not shown. Raise limit, or filter by url or status.]\n` : ''}${rows.join('\n')}`;
   }
 
   async resize({ width, height }) {

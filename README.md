@@ -1,6 +1,6 @@
 # firefox-control
 
-A Claude Code plugin that lets Claude control Firefox on Windows, macOS and Linux: open pages, read them, click, fill in forms, take screenshots, and check console errors.
+A Claude Code plugin that lets Claude control Firefox on Windows, macOS and Linux: open pages, read them, click, fill in forms, take screenshots, and check console errors and network requests.
 
 It talks to Firefox over WebDriver BiDi, the automation protocol built into Firefox. There is nothing else to install: no geckodriver, no npm packages, no browser extension.
 
@@ -58,7 +58,7 @@ Any other tool that can start local MCP servers: use the [npm package](https://w
 
 Tools that run only in a browser or on a phone, such as grok.com, cannot start a program on your computer, so the plugin does not work there.
 
-The options below belong to Claude Code. Elsewhere, set the environment variables `FIREFOX_CONTROL_PATH`, `FIREFOX_CONTROL_HEADLESS` and `FIREFOX_CONTROL_PROFILE` instead.
+The options below belong to Claude Code. Elsewhere, set the environment variables `FIREFOX_CONTROL_PATH`, `FIREFOX_CONTROL_HEADLESS`, `FIREFOX_CONTROL_PROFILE`, `FIREFOX_CONTROL_SITES` and `FIREFOX_CONTROL_READ_ONLY` instead.
 
 ## Use
 
@@ -77,7 +77,7 @@ Ask in plain words ("open localhost:3000 in Firefox and check that the login for
 | `firefox_snapshot`, `firefox_screenshot` | Read the page as text, or take a picture |
 | `firefox_click`, `firefox_hover`, `firefox_type`, `firefox_press_key`, `firefox_select`, `firefox_upload`, `firefox_scroll` | Act on the page |
 | `firefox_wait`, `firefox_dialog` | Wait for content, answer alerts |
-| `firefox_console`, `firefox_evaluate`, `firefox_resize` | Debug and test |
+| `firefox_console`, `firefox_network`, `firefox_evaluate`, `firefox_resize` | Debug and test |
 | `firefox_status`, `firefox_launch`, `firefox_close` | Manage Firefox itself |
 
 ## Which tool should I use?
@@ -89,7 +89,7 @@ Other good tools let an AI use Firefox. This one is the smallest and does the le
 | Firefox it uses | The one you installed | [Its own patched build](https://playwright.dev/docs/browsers#firefox), a separate download | The one you installed |
 | Other browsers | No | Chrome, Edge, WebKit | Firefox for Android |
 | Direct npm dependencies | None | 2 | 5, including geckodriver and Selenium |
-| Network requests | Failed ones only | Yes | Yes |
+| Network requests | Yes, without headers and bodies | Yes | Yes |
 | Debugger and profiler | No | Tracing | Yes |
 | Maintained by | One person and an AI | Microsoft | Mozilla |
 
@@ -117,11 +117,45 @@ Claude Code asks for these when you enable the plugin. All are optional.
 | --- | --- | --- |
 | Firefox path | detected | The executable, or the `.app` on macOS |
 | Headless mode | `auto` | `true`, `false`, or `auto` |
-| Profile folder | dedicated | Firefox profile to use |
+| Profile folder | one per project | Firefox profile to use |
+| Allowed sites | no limit | Sites Firefox may contact, such as `localhost, *.example.com` |
+| Read-only mode | `false` | `true` lets Claude open and read pages, but not click, type or run JavaScript |
+
+Restart your tool after changing an option.
+
+### Allowed sites
+
+Write host names, separated by commas or spaces:
+
+| Entry | Allows |
+| --- | --- |
+| `localhost` | `localhost` on any port, but not `127.0.0.1` |
+| `localhost:3000` | Only that port |
+| `example.com` | That host, but not `www.example.com` |
+| `*.example.com` | Every subdomain, but not `example.com` itself |
+
+Firefox then refuses every connection to other hosts: links, redirects, new tabs, images, scripts, fonts, workers and WebSockets. If a page looks broken, ask Claude for the failed network requests and add the hosts it needs, such as a font service or your sign-in provider.
+
+While the list is on, local files, WebRTC, the "Profile folder" option and attaching to a running Firefox are not available, and allowed sites are reached directly, not through your system's proxy. If a company policy overrules the list, Firefox does not start.
+
+What it does not protect against:
+
+- An allowed site can still pass on what it receives, and Claude can still act on it.
+- It limits this Firefox only. Claude's other tools, such as a shell, can still reach the network.
+
+### Read-only mode
+
+Opening a page can still change something on a badly built site, for example through a "delete" link. Use the list of allowed sites as well when that matters.
 
 ## Your logins
 
-By default the plugin uses its own Firefox profile, so Claude cannot see your everyday logins, history or cookies. Sites you sign in to in that window stay signed in for next time.
+By default the plugin uses its own Firefox profiles, so Claude cannot see your everyday logins, history or cookies. Sites you sign in to in that window stay signed in for next time.
+
+Each project has its own profile, so you can test several projects at once, each in its own window with its own sign-ins. A project is the Git repository you work in, or the folder if there is none. Git worktrees share the profile of their main repository. When your tool is started from your home folder, a shared profile is used.
+
+**Coming from 0.1?** Sign in once more in each project. To keep using your old profile everywhere, set "Profile folder" to the `profile` folder that version 0.1 used; then only one session can run at a time.
+
+To delete old profiles, ask Claude to run `firefox_status` while Firefox is open. It shows the profile folder. Close Firefox, then delete that folder, or the others next to it in `projects` for projects you no longer need. A profile usually takes some tens of megabytes.
 
 You can point "Profile folder" at your everyday profile, but Claude can then act on every site you are signed in to, and Firefox must be closed first.
 
@@ -145,7 +179,8 @@ First ask Claude to "run firefox_status". It shows your system, the Firefox that
 | "Firefox was not found" | Install Firefox, or set the "Firefox path" option |
 | "This plugin needs Node.js 22 or newer", or the server does not start | Check `node --version`, then install a newer Node.js and restart your tool |
 | "Firefox did not start" | Close Firefox windows that use the same profile, then try again |
-| "uses a temporary profile" | Another session is using the plugin. Close it to get your saved logins back |
+| "uses a temporary profile" | Another session is using Firefox in the same project. Close it to get your saved logins back |
+| "not on the list of allowed sites" | Add the host to the "Allowed sites" option, if you trust it |
 | No window appears | Set "Headless mode" to `false`. Linux without a display has no window |
 | "covered by" when clicking | A banner or pop-up is in the way. Ask Claude to close it |
 | "dialog is open" | Ask Claude to accept or dismiss it |
@@ -154,9 +189,9 @@ Still stuck? [Open an issue](https://github.com/chejungchang26/firefox-control/i
 
 ## Test matrix
 
-For version 0.1.0-beta.4. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+For version 0.2.0-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
 
-**Systems.** The full suite of 19 tests, which drives a real Firefox:
+**Systems.** The full suite of 26 tests, which drives a real Firefox:
 
 | System | Firefox | With a window | Headless |
 | --- | --- | --- | --- |
@@ -168,19 +203,19 @@ For version 0.1.0-beta.4. ✅ tested and passed, 🟡 partly tested, ⬜ not tes
 
 **Tools:**
 
-| Tool | Installs from GitHub | Finds the 19 tools | Used in a real conversation |
+| Tool | Installs from GitHub | Finds the tools | Used in a real conversation |
 | --- | --- | --- | --- |
 | Claude Code 2.1.358 | ✅ | ✅ | 🟡 Linux only |
 | GitHub Copilot CLI 1.0.129 | ✅ | 🟡 server is listed, not started | ⬜ |
 | Grok Build 1.0.122 | ✅ | ✅ | ⬜ |
 | VS Code with Copilot | ⬜ | ⬜ | ⬜ |
 
-The tools were checked on Linux. Tried a combination that is not covered? [Tell us](https://github.com/chejungchang26/firefox-control/issues/new/choose).
+The tools were checked on Linux, Copilot CLI and Grok Build with version 0.1.0-beta.4. Tried a combination that is not covered? [Tell us](https://github.com/chejungchang26/firefox-control/issues/new/choose).
 
 ## Safety
 
 - **Web pages can try to mislead Claude.** Text on a page may be written to look like instructions. The plugin marks page content as untrusted and tells Claude not to follow it, but no such protection is complete. Take care on sites where you are signed in, and read what Claude is about to do before you approve it.
-- **Actions are real.** Claude can click "Buy", "Send" or "Delete" like you can. Prefer a local or test site.
+- **Actions are real.** Claude can click "Buy", "Send" or "Delete" like you can. Prefer a local or test site, and set ["Allowed sites"](#allowed-sites) or ["Read-only mode"](#read-only-mode) when Claude does not need more.
 - **`firefox_evaluate` runs JavaScript in the page**, and `firefox_upload` gives a local file to the page. Approve these one by one unless you trust the site.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
@@ -193,7 +228,8 @@ This is a beta.
 - Snap and Flatpak builds of Firefox are detected, but starting them has not been tested.
 - Downloads, browser extensions and Firefox's own settings pages are not supported.
 - Only one client can be connected to a Firefox at a time.
-- All projects share one Firefox profile. A second session at the same time gets a temporary profile without saved logins. To keep projects apart, see [#8](https://github.com/chejungchang26/firefox-control/issues/8).
+- A second session in the same project at the same time gets a temporary profile without saved logins.
+- Loading without the cache does not skip a service worker that serves its own copies.
 - Remote and cloud sessions need Firefox installed on that machine, and cannot open `localhost` on yours.
 
 ## Tests

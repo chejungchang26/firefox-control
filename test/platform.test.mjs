@@ -2,8 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { findFirefox, resolveHeadless, profileRoot } from '../server/firefox.mjs';
+import os from 'node:os';
+import path from 'node:path';
+import { findFirefox, resolveHeadless, profileRoot, profileName, projectRoot } from '../server/firefox.mjs';
 import { parseKeys, checkUrl } from '../server/browser.mjs';
+import { maskUrl, parseSites, urlAllowed } from '../server/limits.mjs';
 
 const fake = (platform, files, { env = {}, run = () => '', heads = {} } = {}) => ({
   platform, env, home: platform === 'win32' ? 'C:\\Users\\me' : '/home/me',
@@ -66,6 +69,43 @@ test('URLs', () => {
   assert.equal(checkUrl('example.com:8443'), 'https://example.com:8443/');
   assert.equal(checkUrl('file:///tmp/a.html'), 'file:///tmp/a.html');
   for (const bad of ['javascript:alert(1)', 'about:config', 'chrome://browser/content/']) assert.throws(() => checkUrl(bad), /Refusing/);
+});
+
+test('allowed sites: exact hosts, subdomains, ports and look-alikes', () => {
+  const rules = parseSites('localhost:3000, Example.com *.example.org\n[::1] bücher.example');
+  const ok = ['http://localhost:3000/a', 'ws://localhost:3000/', 'https://example.com/', 'http://example.com:81/', 'https://a.b.example.org/', 'http://[::1]:5/', 'https://xn--bcher-kva.example/', 'about:blank'];
+  const no = ['http://localhost/', 'http://localhost:30000/', 'http://127.0.0.1:3000/', 'https://www.example.com/', 'https://example.org/', 'https://badexample.org/',
+    'https://example.com.evil.test/', 'https://example.com@evil.test/', 'https://x:3000@localhost/', 'https://evil.test/?example.com', 'https://evil.test/localhost:3000/'];
+  for (const u of ok) assert.ok(urlAllowed(rules, u), u);
+  for (const u of no) assert.ok(!urlAllowed(rules, u), u);
+  assert.ok(urlAllowed(parseSites(' , '), 'https://any.test/'));
+  assert.ok(urlAllowed(parseSites('example.com:443'), 'https://example.com/'));
+  for (const bad of ['https://example.com', 'example.com/path', '*', 'a.*.com', 'user@host', 'localhost:', 'localhost:abc']) assert.throws(() => parseSites(`localhost, ${bad}`), /not a valid allowed site/, bad);
+});
+
+test('secrets in addresses are hidden', () => {
+  assert.equal(maskUrl('https://me:pw@x.test/cb?code=1&page=2&access_token=3&X-Amz-Signature=4#id_token=5'), 'https://***@x.test/cb?code=***&page=2&access_token=***&X-Amz-Signature=***');
+  assert.equal(maskUrl('http://x.test/a@b?q=mail@y'), 'http://x.test/a@b?q=mail@y');
+});
+
+test('one profile per project; subfolders and Git worktrees share it', () => {
+  const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'ffc-p-')));
+  const dir = (...p) => (fs.mkdirSync(path.join(tmp, ...p), { recursive: true }), path.join(tmp, ...p));
+  const app = dir('My App!');
+  dir('My App!', '.git', 'worktrees', 'wt');
+  assert.equal(projectRoot(dir('My App!', 'src', 'deep'), tmp), app);
+  fs.writeFileSync(path.join(dir('wt'), '.git'), `gitdir: ${path.join(app, '.git', 'worktrees', 'wt')}\n`);
+  assert.equal(projectRoot(path.join(tmp, 'wt'), tmp), app);
+  fs.writeFileSync(path.join(dir('sub'), '.git'), 'gitdir: ../My App!/.git/modules/sub\n');
+  assert.equal(projectRoot(path.join(tmp, 'sub'), tmp), path.join(tmp, 'sub'));
+  assert.equal(projectRoot(dir('plain'), tmp), path.join(tmp, 'plain'));
+  dir('.git'); // people who keep their settings in Git
+  assert.equal(projectRoot(tmp, tmp), null);
+  assert.equal(projectRoot(path.parse(tmp).root, tmp), null);
+  assert.match(profileName(app), /^projects.My-App--[0-9a-f]{10}$/);
+  assert.notEqual(profileName('/a/web'), profileName('/b/web'));
+  assert.equal(profileName(null), 'profile');
+  fs.rmSync(tmp, { recursive: true, force: true });
 });
 
 test('plugin.json does not map a variable to itself, which Claude Code leaves unexpanded', () => {

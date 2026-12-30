@@ -11,6 +11,9 @@ const READ = { readOnlyHint: true };
 // Can change or lose something outside the browser window: submit a form, overwrite a file, close a tab.
 const DESTRUCTIVE = new Set(['screenshot', 'click', 'type', 'press_key', 'select', 'upload', 'tabs', 'dialog', 'evaluate']);
 
+// Not offered in read-only mode: everything that acts on the page.
+const ACTS = new Set(['click', 'hover', 'type', 'press_key', 'select', 'upload', 'evaluate']);
+
 const tool = (name, title, description, properties, required, run, extra = {}) => ({
   name: `firefox_${name}`,
   description,
@@ -18,6 +21,7 @@ const tool = (name, title, description, properties, required, run, extra = {}) =
   title,
   annotations: { title, readOnlyHint: false, destructiveHint: DESTRUCTIVE.has(name), openWorldHint: true, ...extra.annotations },
   run,
+  acts: ACTS.has(name),
   page: extra.page ?? true, // needs a running Firefox with a tab
 });
 
@@ -33,6 +37,9 @@ export const tools = [
       }
       if (b.bidi) lines.push(`Running: Firefox ${b.caps.browserVersion}${b.caps['moz:headless'] ? ', headless' : ''}, ${b.tabs.size} tab(s)`, `Profile: ${b.caps['moz:profile']}`);
       else lines.push('Running: no');
+      lines.push(`Project: ${b.options.project ?? 'none, uses the shared profile'}`);
+      if (b.options.sites) lines.push(`Allowed sites: ${b.options.sitesText}`);
+      if (b.options.readOnly) lines.push('Read-only mode: on');
       return lines.join('\n');
     }, { page: false, annotations: READ }),
 
@@ -49,6 +56,7 @@ export const tools = [
   tool('navigate', 'Open a page', 'Open a URL in the current tab, or go back, forward or reload.', {
     url: str('Address to open'),
     action: oneOf(['back', 'forward', 'reload'], 'Use instead of url'),
+    no_cache: bool('Load fresh copies of the page and its files, for example after changing CSS or JavaScript'),
   }, [], (b, a) => {
     if (!a.url === !a.action) throw new Error('Pass either url or action.');
     return b.navigate(a);
@@ -126,6 +134,12 @@ export const tools = [
     clear: bool('Forget the messages afterwards'),
   }, [], (b, a) => b.console(a)),
 
+  tool('network', 'Show network requests', 'Show the recent requests of the current tab with status, size and duration, newest last. Headers and bodies are not available.', {
+    url: str('Only addresses that contain this text'),
+    status: str('Only this status: a number such as 404, a group such as 5xx, or failed'),
+    limit: int('Most requests to show (default 30)', 1),
+  }, [], (b, a) => b.network(a), { annotations: READ }),
+
   tool('evaluate', 'Run JavaScript in the page', 'Run JavaScript in the page and return the result. Takes an expression or a function such as () => document.title.', {
     expression: str('JavaScript expression or function'),
   }, ['expression'], async (b, a) => {
@@ -140,4 +154,4 @@ export const tools = [
 ];
 
 // These must work while a dialog is blocking the page.
-export const WORKS_WITH_DIALOG = new Set(['firefox_dialog', 'firefox_tabs', 'firefox_console']);
+export const WORKS_WITH_DIALOG = new Set(['firefox_dialog', 'firefox_tabs', 'firefox_console', 'firefox_network']);
