@@ -26,7 +26,7 @@ Goal: clear limits on what the AI can do, and no mix-ups between projects. In or
 
 ## 0.3: everyday page work
 
-Goal: the actions that are still missing for normal page checks. In order of priority. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/3).
+Goal: the actions that are still missing for normal page checks. In order of priority. All three are built and part of 0.3.0-beta.1. Next: feedback from people who use them. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/3).
 
 - [#6](https://github.com/chejungchang26/firefox-control/issues/6) Support downloads
 - [#11](https://github.com/chejungchang26/firefox-control/issues/11) Drag and drop

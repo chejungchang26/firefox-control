@@ -164,6 +164,79 @@ export function prepareElement(ref, mode, force) {
 }
 
 /** Focus a field and select its content. Returns "set" when the value was assigned directly. */
+/** Bring both ends of a drag into view. Returns the end point relative to the middle of the viewport, as the mouse needs it. */
+export function prepareDrag(from, to, dx, dy) {
+  const middle = (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
+  const inView = (p) => p.x >= 0 && p.y >= 0 && p.x < innerWidth && p.y < innerHeight;
+  const ends = () => {
+    const end = middle(to);
+    return [middle(from), { x: end.x + dx, y: end.y + dy }];
+  };
+  if (!ends().every(inView)) {
+    for (const el of [from, to]) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  }
+  const [start, end] = ends();
+  return { visible: inView(start) && inView(end), x: Math.round(end.x), y: Math.round(end.y) };
+}
+
+/**
+ * HTML drag and drop. Firefox starts it from a simulated mouse but never drops, so send the events ourselves.
+ * Called while the mouse button is down on the element. Returns what happened, or null if the element is not draggable.
+ */
+export async function dragAndDrop(from, x, y) {
+  const up = (n) => n.assignedSlot ?? n.parentNode ?? n.host;
+  let source = from;
+  while (source && !source.draggable) source = up(source);
+  if (!source) return null;
+  // The button is released later. A real drag has no click at the end, so the page must not see one.
+  for (const type of ['pointerup', 'mouseup', 'click']) {
+    const swallow = (e) => (e.stopImmediatePropagation(), e.preventDefault());
+    addEventListener(type, swallow, { capture: true, once: true });
+    setTimeout(() => removeEventListener(type, swallow, true), 1000);
+  }
+  const dataTransfer = new DataTransfer();
+  dataTransfer.effectAllowed = 'all';
+  const link = source.href || source.currentSrc;
+  if (typeof link === 'string' && link) for (const type of ['text/uri-list', 'text/plain']) dataTransfer.setData(type, link);
+  const at = (px, py) => {
+    let el = document.elementFromPoint(px, py);
+    while (el?.shadowRoot?.elementFromPoint(px, py) && el.shadowRoot.elementFromPoint(px, py) !== el) el = el.shadowRoot.elementFromPoint(px, py);
+    return el;
+  };
+  const fire = (el, type, px, py, cancelable = true) =>
+    !el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable, composed: true, dataTransfer, clientX: px, clientY: py, screenX: px, screenY: py, view: window }));
+  const frame = () => new Promise((r) => setTimeout(r, 20));
+  const r = from.getBoundingClientRect();
+  const x0 = r.left + r.width / 2;
+  const y0 = r.top + r.height / 2;
+  if (fire(source, 'dragstart', x0, y0)) return 'cancelled';
+  await frame(); // pages often change the dragged element right after dragstart
+  let over = null;
+  let accepted = false;
+  for (let i = 1; i <= 12; i++) {
+    const t = Math.min(1, i / 10); // stay on the target for the last steps
+    const px = x0 + (x - x0) * t;
+    const py = y0 + (y - y0) * t;
+    fire(source, 'drag', px, py);
+    const el = at(px, py);
+    if (el !== over) {
+      if (el) fire(el, 'dragenter', px, py);
+      if (over) fire(over, 'dragleave', px, py, false);
+      over = el;
+    }
+    accepted = !!el && fire(el, 'dragover', px, py);
+    await frame();
+  }
+  if (accepted) fire(over, 'drop', x, y);
+  else if (over) fire(over, 'dragleave', x, y, false);
+  if (!accepted) dataTransfer.dropEffect = 'none';
+  fire(source, 'dragend', x, y, false);
+  return accepted ? 'dropped' : 'refused';
+}
+
 export function prepareTyping(el, text, clear) {
   // Keystrokes in these fields depend on the locale, so assign the value instead.
   if (el.localName === 'input' && /^(date|time|datetime-local|month|week|range|color)$/.test(el.type)) {

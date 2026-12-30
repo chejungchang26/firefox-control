@@ -2,6 +2,38 @@
 
 The notes of each release, newest first. Older ones are on the [releases page](https://github.com/chejungchang26/firefox-control/releases).
 
+## 0.3.0-beta.1
+
+Downloads, drag and drop, and saving a page as PDF. These were the last actions missing for normal page checks.
+
+### New
+
+- **Downloads** (#6). A click that starts a download now reports the file name, and where it was saved or that it failed. Files go to the plugin's own folder, or to one you choose with the new "Download folder" option. Existing files are never overwritten. `firefox_wait` can wait for a large download.
+- **`firefox_drag`** (#11). Drag an element onto another one, or by a distance. It works with HTML drag and drop and with pointer-based lists, boards and sliders.
+- **`firefox_pdf`** (#10). Save a page as PDF the way it would be printed, with a choice of paper size and orientation. An existing file is only replaced when asked.
+
+In read-only mode, downloads are refused, and dragging and PDF are not offered.
+
+### Changed
+
+- Releases are now published automatically, and only when all tests have passed.
+
+### Update
+
+```
+/plugin marketplace update firefox-control-marketplace
+/plugin update firefox-control@firefox-control-marketplace
+```
+
+Then restart Claude Code. With npm, use `npx -y firefox-control@latest`. Coming from 0.1? Read the notes of [0.2.0-beta.1](https://github.com/chejungchang26/firefox-control/releases/tag/v0.2.0-beta.1) first: you need to sign in once more in each project.
+
+### Known limits
+
+- Firefox does not finish an HTML drag that is started by automation, so the plugin sends the drop events to the page itself. A page that checks for a real mouse may ignore them.
+- Snap and Flatpak builds of Firefox are still untested. If you use one, please [tell us how it goes](https://github.com/chejungchang26/firefox-control/issues/new/choose).
+
+**Tested** with Firefox 162 on Windows, macOS and Ubuntu, with and without a window, and with Firefox ESR 153 on Ubuntu.
+
 ## 0.2.0-beta.1
 
 Better for working on several projects, and new limits on what the AI can do.

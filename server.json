@@ -7,12 +7,12 @@
     "url": "https://github.com/chejungchang26/firefox-control",
     "source": "github"
   },
-  "version": "0.2.0-beta.1",
+  "version": "0.3.0-beta.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "firefox-control",
-      "version": "0.2.0-beta.1",
+      "version": "0.3.0-beta.1",
       "runtimeHint": "npx",
       "transport": { "type": "stdio" },
       "environmentVariables": [
@@ -29,6 +29,10 @@
         {
           "name": "FIREFOX_CONTROL_PROFILE",
           "description": "Firefox profile folder. Leave empty for a dedicated profile per project, separate from your everyday one."
+        },
+        {
+          "name": "FIREFOX_CONTROL_DOWNLOADS",
+          "description": "Folder for downloads, as a full path. Leave empty for the server's own folder."
         },
         {
           "name": "FIREFOX_CONTROL_SITES",

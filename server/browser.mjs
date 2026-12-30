@@ -2,7 +2,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { Bidi, toLocal, fromRemote } from './bidi.mjs';
-import { launchFirefox, resolveHeadless } from './firefox.mjs';
+import { downloadFolder, launchFirefox, resolveHeadless } from './firefox.mjs';
 import * as page from './page.mjs';
 import { BLOCKED, blockedMessage, maskUrl, urlAllowed } from './limits.mjs';
 
@@ -57,6 +57,8 @@ export class Browser {
     this.nextRef ??= 1; // never reused, so an old ref cannot hit a new element
     this.log = [];
     this.requests = [];
+    this.downloads = [];
+    this.downloadFolder = null;
     this.dialogWaiters = new Set();
   }
 
@@ -81,6 +83,12 @@ export class Browser {
       await bidi.send('session.subscribe', {
         events: ['browsingContext', 'log.entryAdded', 'network.responseCompleted', 'network.fetchError'],
       });
+      // A Firefox the user started keeps its own download settings, unless ours were set on purpose.
+      if (proc || this.options.downloads || this.options.readOnly) {
+        const folder = this.options.readOnly ? null : downloadFolder(this.options, proc?.kind);
+        this.downloadFolder = folder;
+        await bidi.send('browser.setDownloadBehavior', { downloadBehavior: folder ? { type: 'allowed', destinationFolder: folder } : { type: 'denied' } });
+      }
       const { contexts } = await bidi.send('browsingContext.getTree', { maxDepth: 0 });
       for (const c of contexts) this.#tab(c.context);
       this.active = contexts.at(-1)?.context ?? null;
@@ -143,6 +151,16 @@ export class Browser {
     });
     on(['browsingContext.load', 'browsingContext.navigationFailed', 'browsingContext.navigationAborted', 'browsingContext.downloadWillBegin'], (e) => {
       if (this.tabs.has(e.context)) this.tabs.get(e.context).loading = false;
+    });
+    // Firefox 153 has no download id, but every download of a link has its own navigation.
+    const sameDownload = (e) => (d) => d.state === 'started' && d.id === (e.download ?? e.navigation ?? e.url);
+    on(['browsingContext.downloadWillBegin'], (e) => {
+      this.downloads.push({ id: e.download ?? e.navigation ?? e.url, name: e.suggestedFilename, state: 'started', told: null });
+      if (this.downloads.length > 100) this.downloads.shift();
+    });
+    on(['browsingContext.downloadEnd'], (e) => {
+      const d = this.downloads.find(sameDownload(e));
+      if (d) Object.assign(d, { state: e.status === 'complete' ? 'finished' : 'failed', path: e.filepath });
     });
     on(['browsingContext.userPromptOpened'], (e) => {
       if (e.handler && e.handler !== 'ignore') return; // Firefox answers beforeunload itself
@@ -244,6 +262,27 @@ export class Browser {
       if (ready && this.realm && realm !== this.realm) tab.loading = false;
       else await sleep(50);
     }
+    await this.#downloadsDone(1500);
+  }
+
+  /** Wait for running downloads. Returns whether all of them ended. */
+  async #downloadsDone(timeout) {
+    const end = Date.now() + timeout;
+    const running = () => this.downloads.some((d) => d.state === 'started');
+    while (running() && Date.now() < end) await sleep(50);
+    return !running();
+  }
+
+  /** What happened to downloads since the last time we told. */
+  #downloadNews() {
+    const news = this.downloads.filter((d) => d.told !== d.state);
+    return news.map((d) => {
+      d.told = d.state;
+      const name = JSON.stringify(d.name);
+      if (d.state === 'started') return `\nDownload started: ${name}. Use firefox_wait with download: true to wait for it.`;
+      if (d.state === 'finished') return `\nDownload finished: ${name}, saved as ${d.path}`;
+      return `\nDownload failed: ${name}${this.options.readOnly ? ' (read-only mode is on)' : ''}`;
+    }).join('');
   }
 
   async where() {
@@ -255,7 +294,7 @@ export class Browser {
     // While Firefox switches to its error page, the address is about:blank for a moment.
     const wanted = (url.startsWith('about:') && this.tabs.get(this.active)?.blocked) || url;
     const blocked = urlAllowed(this.options.sites, wanted) ? '' : `\nThe page ${wanted} was not opened: ${blockedMessage(wanted)}`;
-    return `Page: ${title || '(no title)'}\nURL: ${url}${loading}${blocked}`;
+    return `Page: ${title || '(no title)'}\nURL: ${url}${loading}${blocked}${this.#downloadNews()}`;
   }
 
   async navigate({ url, action, no_cache }) {
@@ -278,6 +317,7 @@ export class Browser {
         if (this.options.sites && e.message.includes(BLOCKED)) throw new Error(`The page led to a site that is not allowed.\n${await this.where()}`);
         if (e.code !== 'timeout') throw e;
       }
+      await this.#downloadsDone(1500);
     } else if (action === 'reload') {
       await this.bidi.send('browsingContext.reload', { context, wait: 'complete' });
     } else {
@@ -351,6 +391,35 @@ export class Browser {
     await this.settle();
     const opened = [...this.tabs.keys()].filter((t) => !before.has(t)).length;
     return `${hover ? 'Hovered over' : 'Clicked'} ${ref}.${opened ? ` ${opened} new tab opened; use firefox_tabs to switch to it.` : ''}\n${await this.where()}`;
+  }
+
+  async drag({ ref, to, by_x = 0, by_y = 0 }) {
+    if (!to && !by_x && !by_y) throw new Error('Pass to, or by_x and by_y.');
+    const { context, node } = await this.element(ref, 'pointer');
+    const target = to ? await this.element(to, 'raw') : { context, node };
+    if (target.context !== context) throw new Error('Both elements must be in the same page or iframe.');
+    const end = fromRemote(await this.call(page.prepareDrag, [node, target.node, by_x, by_y], context));
+    if (!end.visible) throw new Error('The start and the end of the drag do not fit on the screen together. Use firefox_resize to make the viewport larger.');
+    await this.mark();
+    const mouse = (...actions) => this.bidi.send('input.performActions', { context, actions: [{ type: 'pointer', id: 'mouse', actions }] });
+    const up = { type: 'pointerUp', button: 0 };
+    const pause = { type: 'pause', duration: 60 };
+    await mouse({ type: 'pointerMove', x: 0, y: 0, origin: { type: 'element', element: node } }, { type: 'pointerDown', button: 0 }, pause);
+    let result;
+    try {
+      result = (await this.call(page.dragAndDrop, [node, end.x, end.y], context)).value;
+      if (!result) {
+        await mouse(
+          { type: 'pointerMove', x: 4, y: 4, origin: 'pointer', duration: 30 }, // many pages start a drag only after a small move
+          { type: 'pointerMove', x: end.x, y: end.y, duration: 250 }, pause);
+      }
+    } finally {
+      await mouse(up);
+    }
+    await this.settle();
+    if (result === 'cancelled') throw new Error(`The page did not let ${ref} be dragged.`);
+    if (result === 'refused') throw new Error(`Dragged ${ref}, but the page does not accept it at that place.`);
+    return `Dragged ${ref}${to ? ` to ${to}` : ''}${by_x || by_y ? ` (${by_x}, ${by_y} px)` : ''}. Check the result with a snapshot.\n${await this.where()}`;
   }
 
   async type({ ref, text, append = false, submit = false }) {
@@ -430,13 +499,28 @@ export class Browser {
     return content;
   }
 
-  async wait({ text, gone, seconds, timeout = 15 }) {
+  async pdf({ save_path, paper = 'A4', landscape = false, background = false, overwrite = false }) {
+    if (!path.isAbsolute(save_path) || !/\.pdf$/i.test(save_path)) throw new Error('save_path must be an absolute path that ends in .pdf.');
+    if (!overwrite && fs.existsSync(save_path)) throw new Error(`${save_path} already exists. Use another name, or ask the user before passing overwrite: true.`);
+    const [width, height] = { A3: [29.7, 42], A4: [21, 29.7], A5: [14.8, 21], Letter: [21.59, 27.94], Legal: [21.59, 35.56] }[paper];
+    const { data } = await this.bidi.send('browsingContext.print', { context: this.active, page: { width, height }, orientation: landscape ? 'landscape' : 'portrait', background }, 60_000);
+    const pdf = Buffer.from(data, 'base64');
+    fs.mkdirSync(path.dirname(save_path), { recursive: true });
+    fs.writeFileSync(save_path, pdf, { flag: overwrite ? 'w' : 'wx' });
+    return `Saved the page as PDF (${paper}${landscape ? ', landscape' : ''}, ${Math.ceil(pdf.length / 1024)} KB) to ${save_path}`;
+  }
+
+  async wait({ text, gone, seconds, download, timeout = 15 }) {
+    if (download) {
+      if (await this.#downloadsDone(timeout * 1000)) return `No download is running.\n${await this.where()}`;
+      throw new Error(`The download did not finish within ${timeout}s.`);
+    }
     if (seconds !== undefined) {
       await sleep(seconds * 1000);
       return `Waited ${seconds}s.\n${await this.where()}`;
     }
     const wanted = text ?? gone;
-    if (!wanted) throw new Error('Pass text, gone or seconds.');
+    if (!wanted) throw new Error('Pass text, gone, seconds or download.');
     const end = Date.now() + timeout * 1000;
     do {
       // The page may be navigating, in which case the call fails and we try again.

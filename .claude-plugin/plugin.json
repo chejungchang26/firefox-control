@@ -1,6 +1,6 @@
 {
   "name": "firefox-control",
-  "version": "0.2.0-beta.1",
+  "version": "0.3.0-beta.1",
   "description": "Control Firefox from Claude Code on Windows, macOS and Linux: navigate, read pages, click, type, take screenshots and inspect console errors.",
   "author": {
     "name": "CHE JUNG CHANG and Claude (AI)",
@@ -35,6 +35,12 @@
       "description": "Firefox profile to use. Leave empty for a dedicated profile per project, separate from your everyday one.",
       "default": ""
     },
+    "downloads_dir": {
+      "type": "string",
+      "title": "Download folder",
+      "description": "Where downloads are saved, as a full path. Leave empty for the plugin's own folder.",
+      "default": ""
+    },
     "allowed_sites": {
       "type": "string",
       "title": "Allowed sites",
@@ -58,6 +64,7 @@
         "CLAUDE_PLUGIN_OPTION_FIREFOX_PATH": "${user_config.firefox_path}",
         "CLAUDE_PLUGIN_OPTION_HEADLESS": "${user_config.headless}",
         "CLAUDE_PLUGIN_OPTION_PROFILE_DIR": "${user_config.profile_dir}",
+        "CLAUDE_PLUGIN_OPTION_DOWNLOADS_DIR": "${user_config.downloads_dir}",
         "CLAUDE_PLUGIN_OPTION_ALLOWED_SITES": "${user_config.allowed_sites}",
         "CLAUDE_PLUGIN_OPTION_READ_ONLY": "${user_config.read_only}"
       }

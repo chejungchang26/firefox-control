@@ -58,7 +58,7 @@ Any other tool that can start local MCP servers: use the [npm package](https://w
 
 Tools that run only in a browser or on a phone, such as grok.com, cannot start a program on your computer, so the plugin does not work there.
 
-The options below belong to Claude Code. Elsewhere, set the environment variables `FIREFOX_CONTROL_PATH`, `FIREFOX_CONTROL_HEADLESS`, `FIREFOX_CONTROL_PROFILE`, `FIREFOX_CONTROL_SITES` and `FIREFOX_CONTROL_READ_ONLY` instead.
+The options below belong to Claude Code. Elsewhere, set the environment variables `FIREFOX_CONTROL_PATH`, `FIREFOX_CONTROL_HEADLESS`, `FIREFOX_CONTROL_PROFILE`, `FIREFOX_CONTROL_DOWNLOADS`, `FIREFOX_CONTROL_SITES` and `FIREFOX_CONTROL_READ_ONLY` instead.
 
 ## Use
 
@@ -74,9 +74,9 @@ Ask in plain words ("open localhost:3000 in Firefox and check that the login for
 | Tools | Purpose |
 | --- | --- |
 | `firefox_navigate`, `firefox_tabs` | Open pages, go back or forward, manage tabs |
-| `firefox_snapshot`, `firefox_screenshot` | Read the page as text, or take a picture |
-| `firefox_click`, `firefox_hover`, `firefox_type`, `firefox_press_key`, `firefox_select`, `firefox_upload`, `firefox_scroll` | Act on the page |
-| `firefox_wait`, `firefox_dialog` | Wait for content, answer alerts |
+| `firefox_snapshot`, `firefox_screenshot`, `firefox_pdf` | Read the page as text, take a picture, or save it as PDF |
+| `firefox_click`, `firefox_hover`, `firefox_drag`, `firefox_type`, `firefox_press_key`, `firefox_select`, `firefox_upload`, `firefox_scroll` | Act on the page |
+| `firefox_wait`, `firefox_dialog` | Wait for content or downloads, answer alerts |
 | `firefox_console`, `firefox_network`, `firefox_evaluate`, `firefox_resize` | Debug and test |
 | `firefox_status`, `firefox_launch`, `firefox_close` | Manage Firefox itself |
 
@@ -118,8 +118,9 @@ Claude Code asks for these when you enable the plugin. All are optional.
 | Firefox path | detected | The executable, or the `.app` on macOS |
 | Headless mode | `auto` | `true`, `false`, or `auto` |
 | Profile folder | one per project | Firefox profile to use |
+| Download folder | the plugin's own | Where downloads are saved, as a full path. `firefox_status` shows it. Choose a folder in your project if Claude should also read the files |
 | Allowed sites | no limit | Sites Firefox may contact, such as `localhost, *.example.com` |
-| Read-only mode | `false` | `true` lets Claude open and read pages, but not click, type or run JavaScript |
+| Read-only mode | `false` | `true` lets Claude open and read pages, but not click, type, run JavaScript or save files |
 
 Restart your tool after changing an option.
 
@@ -168,7 +169,7 @@ To let Claude attach to a Firefox you started yourself, run it with `--remote-de
 - What it reads from a page (text, screenshots, console messages, script results) goes to the AI tool you use it with, such as Claude Code, and is handled under that tool's own privacy terms.
 - The websites you open see a normal visit from Firefox. Firefox itself may contact Mozilla, as it always does.
 - Cookies, logins and history are kept in the plugin's own Firefox profile on your computer. `firefox_status` shows the folder while Firefox is running. To erase them, close Firefox and delete that folder.
-- Screenshots are written to disk only when a path is given.
+- Screenshots and PDFs are written to disk only when a path is given. Downloads are saved in the plugin's own folder, or the one you choose, and stay there until you delete them.
 
 ## Troubleshooting
 
@@ -189,9 +190,9 @@ Still stuck? [Open an issue](https://github.com/chejungchang26/firefox-control/i
 
 ## Test matrix
 
-For version 0.2.0-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+For version 0.3.0-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
 
-**Systems.** The full suite of 26 tests, which drives a real Firefox:
+**Systems.** The full suite of 29 tests, which drives a real Firefox:
 
 | System | Firefox | With a window | Headless |
 | --- | --- | --- | --- |
@@ -226,7 +227,8 @@ This is a beta.
 
 - Support for tools other than Claude Code is experimental.
 - Snap and Flatpak builds of Firefox are detected, but starting them has not been tested.
-- Downloads, browser extensions and Firefox's own settings pages are not supported.
+- Browser extensions and Firefox's own settings pages are not supported.
+- Firefox does not finish an HTML drag that is started by automation, so the plugin sends the drop events to the page itself. A page that checks for a real mouse may ignore them.
 - Only one client can be connected to a Firefox at a time.
 - A second session in the same project at the same time gets a temporary profile without saved logins.
 - Loading without the cache does not skip a service worker that serves its own copies.

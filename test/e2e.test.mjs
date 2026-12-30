@@ -75,8 +75,14 @@ before(async () => {
       '/inner': '<div style="height:400px">inner top</div><input aria-label="Inner field"><button onclick="this.textContent = \'pressed \' + document.querySelector(\'input\').value">Inner button</button>',
       '/leave': '<title>Leave</title><button>x</button><script>addEventListener("beforeunload", e => e.preventDefault())</script>',
       '/cached': '<title>Cached</title><link rel="stylesheet" href="/style.css"><p>x</p>',
+      '/drag': DRAG,
+      '/downloads': '<title>Downloads</title><a href="/file">Report</a> <a href="/broken">Broken</a> <a href="/slow">Slow</a> <a id="made" download="made.txt">Made here</a><script>made.href = URL.createObjectURL(new Blob(["x"]))</script>',
       '/csp': '<title>CSP</title><p>strict</p>',
     };
+    const attach = (name, headers) => res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${name}"`, ...headers });
+    if (req.url === '/file') return attach('../report.csv').end('a,b');
+    if (req.url === '/broken') return attach('broken.zip', { 'content-length': 100 }).write('x', () => setTimeout(() => res.destroy(), 200));
+    if (req.url === '/slow') return attach('slow.zip', { 'content-length': 2 }).write('x', () => setTimeout(() => res.end('y'), 4500));
     if (req.url === '/style.css') return res.writeHead(200, { 'content-type': 'text/css', 'cache-control': 'max-age=999' }).end(`body { color: rgb(0, 0, ${++styles}) }`);
     const body = pages[req.url.replace(/^(\/cached)\?.*/, '$1')];
     const headers = { 'content-type': 'text/html; charset=utf-8' };
@@ -231,7 +237,7 @@ test('a second session in the same project gets a temporary profile, and restart
   const other = connect();
   assert.match(await other.call('navigate', { url: base() }), /temporary profile[^]*Page: Form/);
   await other.stop();
-  assert.deepEqual(fs.readdirSync(path.join(tmp, 'data')), ['projects']);
+  assert.deepEqual(fs.readdirSync(path.join(tmp, 'data')).sort(), ['downloads', 'projects']);
   await ff.call('close');
   assert.match(await ff.call('status'), /Running: no/);
   assert.match(await ff.call('navigate', { url: base() }), /^Page: Form/);
@@ -337,6 +343,96 @@ test('network requests and loading without the cache', async () => {
   assert.match(await ff.call('network', { status: 'failed', limit: 1 }), /older requests not shown/);
   assert.match(await ff.call('network', { url: 'no such address' }), /No matching/);
   assert.match(await ff.fail('network', { status: 'bad' }), /404, 5xx or failed/);
+});
+
+const DRAG = `<title>Drag</title><style>.b{position:absolute;width:90px;height:60px}</style>
+<div class="b" id="card" draggable="true" tabindex="0" role="button" aria-label="Card" style="left:20px;top:20px">Card</div>
+<div class="b" tabindex="0" role="button" aria-label="Zone" id="zone" style="left:300px;top:20px">Zone</div>
+<div class="b" tabindex="0" role="button" aria-label="Wall" style="left:500px;top:20px">Wall</div>
+<div class="b" tabindex="0" role="button" aria-label="Late" id="late" style="left:20px;top:120px">Late</div>
+<div class="b" tabindex="0" role="button" aria-label="Box" id="box" style="left:20px;top:220px">Box</div>
+<div class="b" tabindex="0" role="button" aria-label="Stuck" id="stuck" draggable="true" style="left:20px;top:320px">Stuck</div>
+<div class="b" tabindex="0" role="button" aria-label="Far" style="left:20px;top:5000px">Far</div>
+<script>window.seen = [];
+  for (const t of ['dragstart', 'drop', 'dragend', 'click']) addEventListener(t, (e) => seen.push(t + ':' + (e.target.id || e.target.textContent)));
+  for (const el of [card, late]) el.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', el.id));
+  late.addEventListener('pointerdown', () => { late.draggable = true; }); // as SortableJS does
+  stuck.addEventListener('dragstart', (e) => e.preventDefault());
+  zone.addEventListener('dragover', (e) => e.preventDefault());
+  zone.addEventListener('drop', (e) => { e.preventDefault(); seen.push('data:' + e.dataTransfer.getData('text/plain')); });
+  let held; box.onpointerdown = (e) => { held = true; box.setPointerCapture(e.pointerId); };
+  box.onpointermove = (e) => { if (held) { box.style.left = e.clientX - 45 + 'px'; box.style.top = e.clientY - 30 + 'px'; } };
+  box.onpointerup = () => { held = false; };
+</script>`;
+
+test('drag and drop, with HTML events and with the mouse', async () => {
+  await ff.call('resize', { width: 900, height: 700 });
+  await ff.call('navigate', { url: `${base()}/drag` });
+  const s = await ff.call('snapshot');
+  const seen = async () => (await ff.call('evaluate', { expression: 'seen.splice(0).join()' })).split('\n')[1];
+  assert.match(await ff.call('drag', { ref: refFor(s, 'Card'), to: refFor(s, 'Zone') }), /Dragged e\d+ to e\d+/);
+  assert.equal(await seen(), 'dragstart:card,data:card,drop:zone,dragend:card'); // and no click
+  await ff.call('drag', { ref: refFor(s, 'Late'), to: refFor(s, 'Zone') });
+  assert.equal(await seen(), 'dragstart:late,data:late,drop:zone,dragend:late');
+  assert.match(await ff.fail('drag', { ref: refFor(s, 'Card'), to: refFor(s, 'Wall') }), /does not accept/);
+  assert.equal(await seen(), 'dragstart:card,dragend:card');
+  assert.match(await ff.fail('drag', { ref: refFor(s, 'Stuck'), to: refFor(s, 'Zone') }), /did not let/);
+  await ff.call('drag', { ref: refFor(s, 'Box'), to: refFor(s, 'Wall'), by_y: 100 });
+  const where = () => ff.call('evaluate', { expression: 'box.style.left + " " + box.style.top' });
+  assert.match(await where(), /500px 120px/);
+  await ff.call('drag', { ref: refFor(s, 'Box'), by_x: -200 });
+  assert.match(await where(), /300px 120px/);
+  await seen();
+  await ff.call('click', { ref: refFor(s, 'Card') }); // clicks work again
+  assert.equal(await seen(), 'click:card');
+  assert.match(await ff.fail('drag', { ref: refFor(s, 'Card'), to: refFor(s, 'Far') }), /do not fit/);
+  assert.match(await ff.fail('drag', { ref: refFor(s, 'Card') }), /Pass to/);
+  await ff.call('resize');
+});
+
+test('downloads are reported, and never overwrite or leave the folder', async () => {
+  const folder = path.join(tmp, 'my downloads');
+  const s = connect({ FIREFOX_CONTROL_DOWNLOADS: folder }, path.join(tmp));
+  await s.call('launch', { headless: process.env.FIREFOX_CONTROL_HEADLESS !== 'false' });
+  await s.call('navigate', { url: `${base()}/downloads` });
+  const snap = await s.call('snapshot');
+  const get = (name) => s.call('click', { ref: refFor(snap, name) });
+  assert.match(await get('Report'), /Page: Downloads\n[^]*Download finished: "_report\.csv", saved as .*my downloads.*report\.csv/);
+  assert.match(await get('Report'), /Download finished: "_report\(1\)\.csv"/);
+  assert.match(await get('Made here'), /Download finished: "made\.txt"/);
+  assert.match(await get('Broken'), /Download failed: "broken\.zip"/);
+  assert.match(await get('Slow'), /Download started: "slow\.zip"/);
+  assert.match(await s.fail('wait', { download: true, timeout: 1 }), /did not finish/);
+  assert.match(await s.call('wait', { download: true }), /Download finished: "slow\.zip"/);
+  assert.doesNotMatch(await s.call('snapshot'), /Download finished/); // told once
+  assert.match(await s.call('navigate', { url: `${base()}/file` }), /Page: Downloads\n[^]*Download finished: "_report\(2\)\.csv"/);
+  assert.deepEqual(fs.readdirSync(folder).sort(), ['_report(1).csv', '_report(2).csv', '_report.csv', 'made.txt', 'slow.zip']);
+  assert.equal(fs.readFileSync(path.join(folder, '_report.csv'), 'utf8'), 'a,b');
+  assert.ok(!fs.existsSync(path.join(tmp, 'report.csv')));
+  await s.stop();
+
+  const look = connect({ FIREFOX_CONTROL_READ_ONLY: 'true', FIREFOX_CONTROL_DOWNLOADS: folder });
+  await look.call('navigate', { url: base() });
+  assert.match(await look.call('navigate', { url: `${base()}/file` }), /Download failed: "_report.*\(read-only mode is on\)/);
+  await look.stop();
+  assert.equal(fs.readdirSync(folder).length, 5);
+  const wrong = connect({ FIREFOX_CONTROL_DOWNLOADS: 'relative' });
+  assert.match(await wrong.fail('navigate', { url: base() }), /absolute path/);
+  await wrong.stop();
+});
+
+test('saves a page as PDF', async () => {
+  await ff.call('navigate', { url: base() });
+  const file = path.join(tmp, 'pdf', 'page.pdf');
+  assert.match(await ff.call('pdf', { save_path: file }), /PDF \(A4, \d+ KB\) to /);
+  const first = fs.readFileSync(file);
+  assert.equal(first.subarray(0, 5).toString(), '%PDF-');
+  assert.match(await ff.fail('pdf', { save_path: file }), /already exists/);
+  assert.deepEqual(fs.readFileSync(file), first);
+  assert.match(await ff.call('pdf', { save_path: file, paper: 'Letter', landscape: true, background: true, overwrite: true }), /Letter, landscape/);
+  assert.notDeepEqual(fs.readFileSync(file), first);
+  assert.match(await ff.fail('pdf', { save_path: path.join(tmp, 'page.txt') }), /ends in \.pdf/);
+  assert.match(await ff.fail('pdf', { save_path: 'page.pdf' }), /absolute path/);
 });
 
 test('attaches to a running Firefox and leaves it open', async () => {

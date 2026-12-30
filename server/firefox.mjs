@@ -134,6 +134,14 @@ export function profileName(project) {
   return path.join('projects', `${name}-${createHash('sha256').update(project).digest('hex').slice(0, 10)}`);
 }
 
+/** Where downloads go. Snap and Flatpak builds can only write to their own folders. */
+export function downloadFolder({ downloads, dataDir }, kind) {
+  const folder = downloads ? downloads.replace(/^~(?=[\\/])/, os.homedir()) : path.join(profileRoot(kind, dataDir), 'downloads');
+  if (!path.isAbsolute(folder)) throw new Error(`The download folder must be an absolute path: ${downloads}`);
+  fs.mkdirSync(folder, { recursive: true });
+  return folder;
+}
+
 export function resolveHeadless(setting, sys = { platform: process.platform, env: process.env }) {
   if (setting === true || setting === 'true') return true;
   if (setting === false || setting === 'false') return false;

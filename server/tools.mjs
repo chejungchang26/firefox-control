@@ -9,10 +9,10 @@ const oneOf = (values, description) => ({ type: 'string', enum: values, descript
 const READ = { readOnlyHint: true };
 
 // Can change or lose something outside the browser window: submit a form, overwrite a file, close a tab.
-const DESTRUCTIVE = new Set(['screenshot', 'click', 'type', 'press_key', 'select', 'upload', 'tabs', 'dialog', 'evaluate']);
+const DESTRUCTIVE = new Set(['screenshot', 'pdf', 'drag', 'click', 'type', 'press_key', 'select', 'upload', 'tabs', 'dialog', 'evaluate']);
 
-// Not offered in read-only mode: everything that acts on the page.
-const ACTS = new Set(['click', 'hover', 'type', 'press_key', 'select', 'upload', 'evaluate']);
+// Not offered in read-only mode: everything that acts on the page or writes a file.
+const ACTS = new Set(['drag', 'pdf', 'click', 'hover', 'type', 'press_key', 'select', 'upload', 'evaluate']);
 
 const tool = (name, title, description, properties, required, run, extra = {}) => ({
   name: `firefox_${name}`,
@@ -39,6 +39,7 @@ export const tools = [
       else lines.push('Running: no');
       lines.push(`Project: ${b.options.project ?? 'none, uses the shared profile'}`);
       if (b.options.sites) lines.push(`Allowed sites: ${b.options.sitesText}`);
+      if (!b.options.readOnly) lines.push(`Downloads: ${b.downloadFolder ?? b.options.downloads ?? 'the folder of the plugin'}`);
       if (b.options.readOnly) lines.push('Read-only mode: on');
       return lines.join('\n');
     }, { page: false, annotations: READ }),
@@ -74,6 +75,14 @@ export const tools = [
     save_path: str('Also save the PNG to this absolute path (overwrites)'),
   }, [], (b, a) => b.screenshot(a)),
 
+  tool('pdf', 'Save as PDF', 'Save the page as a PDF file, the way it would be printed. Use it to check a print layout.', {
+    save_path: str('Absolute path of the new file, ending in .pdf'),
+    paper: oneOf(['A4', 'A3', 'A5', 'Letter', 'Legal'], 'Default A4'),
+    landscape: bool('Print in landscape'),
+    background: bool('Print background colors and images'),
+    overwrite: bool('Replace an existing file'),
+  }, ['save_path'], (b, a) => b.pdf(a)),
+
   tool('click', 'Click an element', 'Click an element.', {
     ref,
     button: oneOf(['left', 'middle', 'right'], 'Mouse button (default left)'),
@@ -82,6 +91,13 @@ export const tools = [
   }, ['ref'], (b, a) => b.pointer(a.ref, { button: a.button, count: a.double ? 2 : 1, force: a.force })),
 
   tool('hover', 'Hover over an element', 'Move the mouse over an element, for example to open a menu.', { ref }, ['ref'], (b, a) => b.pointer(a.ref, { hover: true })),
+
+  tool('drag', 'Drag an element', 'Drag an element onto another one, or by a distance. For lists, boards, sliders and drop zones.', {
+    ref: { ...ref, description: 'Element to drag' },
+    to: { ...ref, description: 'Element to drop it on (its middle)' },
+    by_x: { type: 'integer', description: 'Pixels to the right (negative: left), from the middle of "to", or of the element itself without "to"' },
+    by_y: { type: 'integer', description: 'Pixels down (negative: up)' },
+  }, ['ref'], (b, a) => b.drag(a)),
 
   tool('type', 'Type into a field', 'Type into a field, replacing what is there. Dates use YYYY-MM-DD.', {
     ref,
@@ -111,11 +127,12 @@ export const tools = [
     ref: { ...ref, description: 'Scroll inside this element' },
   }, [], (b, a) => b.scroll(a), { annotations: READ }),
 
-  tool('wait', 'Wait for the page', 'Wait until text appears, text disappears, or some seconds pass.', {
+  tool('wait', 'Wait for the page', 'Wait until text appears, text disappears, downloads end, or some seconds pass.', {
     text: str('Wait for this text to appear'),
     gone: str('Wait for this text to disappear'),
     seconds: { type: 'number', minimum: 0, maximum: 60, description: 'Wait this long' },
-    timeout: { type: 'number', minimum: 1, maximum: 120, description: 'Give up on text after this many seconds (default 15)' },
+    download: bool('Wait until all running downloads have ended'),
+    timeout: { type: 'number', minimum: 1, maximum: 120, description: 'Give up on text or downloads after this many seconds (default 15)' },
   }, [], (b, a) => b.wait(a), { annotations: READ }),
 
   tool('tabs', 'Manage tabs', 'List, open, switch to or close tabs. * marks the current one.', {
