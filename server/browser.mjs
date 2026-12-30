@@ -52,7 +52,7 @@ export class Browser {
     this.proc = null;
     this.caps = null;
     this.active = null;
-    this.tabs = new Map(); // context id -> { loading, dialog }
+    this.tabs = new Map(); // context id -> { loading, dialog, blocked }
     this.refs = new Map(); // ref -> context id
     this.nextRef ??= 1; // never reused, so an old ref cannot hit a new element
     this.log = [];
@@ -139,7 +139,7 @@ export class Browser {
       if (this.active === e.context) this.active = [...this.tabs.keys()].at(-1) ?? null;
     });
     on(['browsingContext.navigationStarted'], (e) => {
-      if (this.tabs.has(e.context)) this.tabs.get(e.context).loading = true;
+      if (this.tabs.has(e.context)) Object.assign(this.tabs.get(e.context), { loading: true, blocked: null });
     });
     on(['browsingContext.load', 'browsingContext.navigationFailed', 'browsingContext.navigationAborted', 'browsingContext.downloadWillBegin'], (e) => {
       if (this.tabs.has(e.context)) this.tabs.get(e.context).loading = false;
@@ -162,6 +162,7 @@ export class Browser {
       const blocked = !urlAllowed(this.options.sites, e.request.url);
       const error = blocked ? 'not on the list of allowed sites' : e.errorText;
       this.#request(e, { error });
+      if (blocked && e.navigation && this.tabs.has(e.context)) this.tabs.get(e.context).blocked = e.request.url;
       this.#record({ tab: e.context, level: 'network', text: `${e.request.method} ${maskUrl(e.request.url)} ${blocked ? 'blocked' : 'failed'}: ${error}` });
     });
     on(['disconnected'], () => {
@@ -251,7 +252,9 @@ export class Browser {
     const title = await this.call(() => document.title, []).then((r) => r.value, () => '');
     const loading = this.tabs.get(this.active)?.loading ? ' (still loading)' : '';
     const { url } = contexts[0];
-    const blocked = urlAllowed(this.options.sites, url) ? '' : `\nThis page was not opened: ${blockedMessage(url)}`;
+    // While Firefox switches to its error page, the address is about:blank for a moment.
+    const wanted = (url.startsWith('about:') && this.tabs.get(this.active)?.blocked) || url;
+    const blocked = urlAllowed(this.options.sites, wanted) ? '' : `\nThe page ${wanted} was not opened: ${blockedMessage(wanted)}`;
     return `Page: ${title || '(no title)'}\nURL: ${url}${loading}${blocked}`;
   }
 

@@ -14,6 +14,8 @@ import { Bidi } from '../server/bidi.mjs';
 const SERVER = fileURLToPath(new URL('../server/index.mjs', import.meta.url));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ffc-'));
 
+const running = new Set();
+
 function connect(env = {}, cwd = tmp) {
   const child = spawn(process.execPath, [SERVER], {
     env: { FIREFOX_CONTROL_HEADLESS: 'true', FIREFOX_CONTROL_DATA: path.join(tmp, 'data'), CLAUDE_PLUGIN_OPTION_PROFILE_DIR: '${user_config.profile_dir}', ...process.env, CLAUDE_PROJECT_DIR: '', ...env },
@@ -42,7 +44,10 @@ function connect(env = {}, cwd = tmp) {
     return r.content[0].text;
   };
   const stop = () => new Promise((r) => (child.on('close', r), child.stdin.end()));
-  return { rpc, raw, call, fail, stop, child };
+  const session = { rpc, raw, call, fail, stop, child };
+  running.add(session);
+  child.on('close', () => running.delete(session));
+  return session;
 }
 
 const FORM = `<!doctype html><title>Form</title><h1>Sign up</h1>
@@ -83,7 +88,7 @@ before(async () => {
   ff = connect();
 });
 after(async () => {
-  await ff.stop();
+  await Promise.all([...running].map((s) => s.stop())); // also those of failed tests, which would keep Node running
   site.closeAllConnections();
   site.close();
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });
@@ -250,10 +255,11 @@ test('two projects run at once, each with its own remembered sign-in', async () 
   await again.stop();
 });
 
-test('allowed sites: nothing else is contacted', async () => {
+test('allowed sites: nothing else is contacted', async (t) => {
   const hits = [];
   const other = http.createServer((req, res) => (hits.push(req.url), res.writeHead(200, { 'access-control-allow-origin': '*' }).end('x')));
   other.on('connection', () => hits.push('connection'));
+  t.after(() => [other, host].forEach((x) => (x.closeAllConnections(), x.close())));
   await new Promise((r) => other.listen(0, r));
   const bad = `http://localhost:${other.address().port}`;
   const host = http.createServer((req, res) => {
@@ -296,7 +302,6 @@ test('allowed sites: nothing else is contacted', async () => {
   const wrong = connect({ FIREFOX_CONTROL_SITES: 'https://example.com/' });
   assert.match(await wrong.fail('navigate', { url: good }), /not a valid allowed site/);
   await wrong.stop();
-  for (const x of [other, host]) (x.closeAllConnections(), x.close());
 });
 
 test('read-only mode offers and accepts only tools that look', async () => {
