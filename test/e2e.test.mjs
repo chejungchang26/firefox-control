@@ -300,7 +300,7 @@ test('allowed sites: nothing else is contacted', async () => {
 });
 
 test('read-only mode offers and accepts only tools that look', async () => {
-  const s = connect({ FIREFOX_CONTROL_READ_ONLY: 'true' }, path.join(tmp));
+  const s = connect({ FIREFOX_CONTROL_READ_ONLY: 'true', CLAUDE_PLUGIN_OPTION_READ_ONLY: 'false' });
   const names = async (c) => (await c.rpc('tools/list')).result.tools.map((t) => t.name.replace('firefox_', ''));
   const look = ['status', 'launch', 'close', 'navigate', 'snapshot', 'screenshot', 'scroll', 'wait', 'tabs', 'dialog', 'console', 'network', 'resize'];
   assert.deepEqual((await names(s)).sort(), look.sort());

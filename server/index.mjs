@@ -14,7 +14,8 @@ const setting = (...names) =>
   names.map((n) => process.env[n]?.trim()).find((v) => v && !v.startsWith('${'));
 
 const sitesText = setting('CLAUDE_PLUGIN_OPTION_ALLOWED_SITES', 'FIREFOX_CONTROL_SITES');
-const readOnly = !/^(false|no|off|0)$/i.test(setting('CLAUDE_PLUGIN_OPTION_READ_ONLY', 'FIREFOX_CONTROL_READ_ONLY') ?? 'false');
+// On if either says so: the plugin option is always set, to "false" by default.
+const readOnly = ['CLAUDE_PLUGIN_OPTION_READ_ONLY', 'FIREFOX_CONTROL_READ_ONLY'].some((n) => !/^(false|no|off|0)$/i.test(setting(n) ?? 'false'));
 let sites;
 let badSites; // reported by every tool, because a wrong list must not mean "no limit"
 try {

@@ -16,7 +16,7 @@ You can help with all three: try it and [tell us](https://github.com/chejungchan
 
 ## 0.2: safer, and good for several projects
 
-Goal: clear limits on what the AI can do, and no mix-ups between projects. In order of priority. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/2).
+Goal: clear limits on what the AI can do, and no mix-ups between projects. In order of priority. All five are built and part of 0.2.0-beta.1. Next: feedback from people who use them. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/2).
 
 - [#8](https://github.com/chejungchang26/firefox-control/issues/8) Use a separate Firefox profile for each project, so several projects can be tested at once
 - [#4](https://github.com/chejungchang26/firefox-control/issues/4) Limit which sites the AI can open, also for redirects, links and new tabs
