@@ -1,4 +1,6 @@
 // Drives a real Firefox through the MCP server, the way Claude Code does.
+import { Browser } from '../server/browser.mjs';
+import { BidiError } from '../server/bidi.mjs';
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -431,6 +433,40 @@ test('downloads are reported, and never overwrite or leave the folder', async ()
   const wrong = connect({ FIREFOX_CONTROL_DOWNLOADS: 'relative' });
   assert.match(await wrong.fail('navigate', { url: base() }), /absolute path/);
   await wrong.stop();
+});
+
+test('a tab that Firefox has lost is replaced', async () => {
+  const dir = path.join(tmp, 'lost');
+  fs.mkdirSync(dir);
+  const b = new Browser({ executable: process.env.FIREFOX_CONTROL_PATH, headless: process.env.FIREFOX_CONTROL_HEADLESS ?? 'auto', dataDir: dir, project: dir });
+  await b.start();
+  try {
+    const send = b.bidi.send.bind(b.bidi);
+    let failures = 0;
+    const lose = (tab, times) => {
+      failures = times;
+      b.bidi.send = (method, params, timeout) => {
+        const hit = method !== 'browsingContext.close' && [params?.context, params?.target?.context].includes(tab) && failures-- > 0;
+        return hit ? Promise.reject(new BidiError('no such frame', 'BrowsingContext does no longer exist')) : send(method, params, timeout);
+      };
+    };
+    const open = () => b.withRepair(() => b.navigate({ url: base() }), true);
+    const first = b.active;
+    lose(first, 2); // only for a moment
+    assert.match(await open(), /^Page: Form/);
+    assert.equal(b.active, first);
+    lose(first, Infinity);
+    assert.match(await open(), /^Page: Form/);
+    const second = b.active;
+    assert.notEqual(second, first);
+    lose(second, Infinity);
+    await assert.rejects(b.withRepair(() => b.evaluate('1'), false), /Open the page again/);
+    assert.notEqual(b.active, second);
+    assert.equal(b.tabs.size, 1);
+    assert.equal((await b.listTabs()).length, 1);
+  } finally {
+    await b.close();
+  }
 });
 
 test('saves a page as PDF', async () => {

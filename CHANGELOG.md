@@ -11,6 +11,8 @@ Dragging now works on ordinary boards and lists. We noticed the problem while re
 - **Cards that can be dragged now have a ref.** Before, a card that was only marked as draggable had none, so Claude could not drag it without changing the page.
 - **`firefox_drag` also accepts a CSS selector**, for example to drop a card in an empty column.
 
+- **A tab that Firefox has lost is replaced.** In one of our Windows test runs, the tab stopped working right after Firefox restarted, and every later action failed with "no such frame". The plugin now notices this and continues in a new tab.
+
 ## 0.3.1-beta.1
 
 Snap and Flatpak builds of Firefox now work and are fully tested. Ubuntu installs Firefox as a Snap by default.

@@ -217,6 +217,35 @@ export class Browser {
     }
   }
 
+  /** Firefox can lose the page behind a tab, seen right after a start on Windows. Every later action would fail, so replace the tab. */
+  async withRepair(act, repeatable) {
+    const tab = this.active;
+    try {
+      return await act();
+    } catch (e) {
+      if (e.code !== 'no such frame' || !this.bidi || this.active !== tab) throw e;
+      const replaced = await this.#replaceLostTab();
+      if (repeatable) return act();
+      if (replaced) throw new Error('Firefox lost this tab, so a new, empty one was opened. Open the page again with firefox_navigate.');
+      throw e;
+    }
+  }
+
+  /** While a tab changes process this can also fail for a moment, so look more than once. */
+  async #replaceLostTab() {
+    const context = this.active;
+    for (let i = 0; i < 4; i++) {
+      if (i) await sleep(150);
+      const lost = await this.bidi.send('script.evaluate', { expression: '1', target: { context }, awaitPromise: false }, 2000).then(() => false, (e) => e.code === 'no such frame');
+      if (!lost) return false;
+    }
+    this.active = (await this.bidi.send('browsingContext.create', { type: 'tab' })).context;
+    this.#tab(this.active);
+    this.tabs.delete(context);
+    await this.bidi.send('browsingContext.close', { context }, 2000).catch(() => {});
+    return true;
+  }
+
   async call(fn, args, context = this.active) {
     const r = await this.bidi.send('script.callFunction', {
       functionDeclaration: fn.toString(),

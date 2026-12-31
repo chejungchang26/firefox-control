@@ -64,7 +64,8 @@ async function callTool({ name, arguments: args = {} }) {
     if (!wasRunning) notes = (browser.proc?.notes ?? []).map((n) => `${n}\n`).join('');
   }
   const run = async () => tool.run(browser, args);
-  const result = await (tool.page && !WORKS_WITH_DIALOG.has(name) ? browser.withDialogs(run) : run());
+  const act = () => (tool.page && !WORKS_WITH_DIALOG.has(name) ? browser.withDialogs(run) : run());
+  const result = await (tool.page ? browser.withRepair(act, name === 'firefox_resize' || (name === 'firefox_navigate' && !!args.url)) : act());
   return typeof result === 'string' ? [{ type: 'text', text: notes + result }] : result;
 }
 
