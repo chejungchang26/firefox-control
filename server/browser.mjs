@@ -280,6 +280,7 @@ export class Browser {
       d.told = d.state;
       const name = JSON.stringify(d.name);
       if (d.state === 'started') return `\nDownload started: ${name}. Use firefox_wait with download: true to wait for it.`;
+      if (d.state === 'finished' && !fs.existsSync(d.path)) return `\nDownload finished: ${name}, but the file is not in ${path.dirname(d.path)}. A Snap or Flatpak Firefox can only save in some folders. Ask the user to clear the "Download folder" option.`;
       if (d.state === 'finished') return `\nDownload finished: ${name}, saved as ${d.path}`;
       return `\nDownload failed: ${name}${this.options.readOnly ? ' (read-only mode is on)' : ''}`;
     }).join('');
@@ -469,6 +470,15 @@ export class Browser {
       if (!fs.existsSync(f)) throw new Error(`File not found: ${f}`);
     }
     const { context, node } = await this.element(ref, 'raw');
+    const root = this.proc?.uploads;
+    if (root) {
+      fs.mkdirSync(root, { recursive: true });
+      files = files.map((f) => {
+        const copy = path.join(fs.mkdtempSync(path.join(root, 'file-')), path.basename(f));
+        fs.copyFileSync(f, copy);
+        return copy;
+      });
+    }
     await this.bidi.send('input.setFiles', { context, element: node, files });
     await this.settle();
     return `Attached ${files.length} file(s) to ${ref}.`;

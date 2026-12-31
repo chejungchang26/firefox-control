@@ -8,7 +8,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { launchFirefox } from '../server/firefox.mjs';
+import { launchFirefox, profileRoot } from '../server/firefox.mjs';
 import { Bidi } from '../server/bidi.mjs';
 
 const SERVER = fileURLToPath(new URL('../server/index.mjs', import.meta.url));
@@ -237,7 +237,8 @@ test('a second session in the same project gets a temporary profile, and restart
   const other = connect();
   assert.match(await other.call('navigate', { url: base() }), /temporary profile[^]*Page: Form/);
   await other.stop();
-  assert.deepEqual(fs.readdirSync(path.join(tmp, 'data')).sort(), ['downloads', 'projects']);
+  const [, kind] = (await ff.call('status')).match(/^Firefox: .*\((\w+)\)$/m);
+  assert.deepEqual(fs.readdirSync(profileRoot(kind, path.join(tmp, 'data'))).sort(), ['downloads', 'projects']); // the temporary one is gone
   await ff.call('close');
   assert.match(await ff.call('status'), /Running: no/);
   assert.match(await ff.call('navigate', { url: base() }), /^Page: Form/);

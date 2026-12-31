@@ -224,6 +224,9 @@ export async function launchFirefox({ executable, headless, profile, dataDir, pr
     if (!sites) forgetSites(dir);
     fs.writeFileSync(path.join(dir, 'user.js'), Object.entries({ ...PREFS, ...(sites && sitePrefs(sites)) }).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});\n`).join(''));
   }
+  // Snap and Flatpak builds cannot read most folders, so files to upload are copied here until Firefox closes.
+  const uploads = path.join(dir, 'claude-firefox-control-uploads');
+  fs.rmSync(uploads, { recursive: true, force: true });
   const portFile = path.join(dir, 'WebDriverBiDiServer.json');
   fs.rmSync(portFile, { force: true });
 
@@ -248,6 +251,7 @@ export async function launchFirefox({ executable, headless, profile, dataDir, pr
 
   const cleanup = () => {
     try {
+      fs.rmSync(uploads, { recursive: true, force: true });
       if (lock) fs.rmSync(lock, { force: true });
       if (temporary) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     } catch { /* a leftover temp folder is harmless */ }
@@ -270,6 +274,7 @@ export async function launchFirefox({ executable, headless, profile, dataDir, pr
     command: found.command,
     kind: found.kind,
     profile: dir,
+    uploads: found.kind === 'native' ? null : uploads,
     notes,
     /** Wait for a graceful exit, then force it. */
     async stop(pid) {
