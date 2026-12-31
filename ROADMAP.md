@@ -2,17 +2,17 @@
 
 What we plan for firefox-control, and which requests are still waiting for a decision. Plans can change, and there are no promised dates.
 
-Progress and discussion are in the linked issues. Last reviewed: 2026-12-30.
+Progress and discussion are in the linked issues. Last reviewed: 2026-12-31.
 
 ## 0.1.0: first stable release
 
 Goal: every system and tool we claim to support has been tried in real use. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/1).
 
-- [#1](https://github.com/chejungchang26/firefox-control/issues/1) Test and support Snap and Flatpak Firefox
+- [#1](https://github.com/chejungchang26/firefox-control/issues/1) Test and support Snap and Flatpak Firefox (done in 0.3.1-beta.1)
 - [#2](https://github.com/chejungchang26/firefox-control/issues/2) Try Claude Code on Windows and macOS in a real conversation
 - [#3](https://github.com/chejungchang26/firefox-control/issues/3) Finish testing GitHub Copilot CLI, VS Code and Grok Build
 
-You can help with all three: try it and [tell us](https://github.com/chejungchang26/firefox-control/issues/new/choose) what happened.
+You can help with #2 and #3: try it and [tell us](https://github.com/chejungchang26/firefox-control/issues/new/choose) what happened.
 
 ## 0.2: safer, and good for several projects
 

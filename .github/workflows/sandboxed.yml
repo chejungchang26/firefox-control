@@ -1,6 +1,6 @@
 # Runs the tests with the Snap and Flatpak builds of Firefox. These can only use some folders, so the test files go where they can.
 name: sandboxed
-on: workflow_dispatch
+on: [workflow_dispatch, workflow_call]
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,10 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Remove the Firefox that comes with the machine
+        run: |
+          for f in $(which -a firefox) /usr/lib/firefox/firefox /opt/firefox/firefox; do sudo rm -f "$f"; done
+          echo "FFC_TEST_UPLOADS=/tmp" >> "$GITHUB_ENV" # these builds have their own /tmp
       - name: Install the Firefox snap
         if: matrix.kind == 'snap'
         run: |
@@ -27,7 +31,6 @@ jobs:
           echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus" >> "$GITHUB_ENV"
           mkdir -p "$HOME/ffc-test"
           echo "TMPDIR=$HOME/ffc-test" >> "$GITHUB_ENV"
-          echo "FIREFOX_CONTROL_PATH=/snap/bin/firefox" >> "$GITHUB_ENV"
       - name: Install the Firefox Flatpak
         if: matrix.kind == 'flatpak'
         run: |
@@ -38,7 +41,9 @@ jobs:
           mkdir -p "$HOME/.config" "$HOME/Downloads/ffc-test"
           echo 'XDG_DOWNLOAD_DIR="$HOME/Downloads"' > "$HOME/.config/user-dirs.dirs"
           echo "TMPDIR=$HOME/Downloads/ffc-test" >> "$GITHUB_ENV"
-          echo "FIREFOX_CONTROL_PATH=/var/lib/flatpak/exports/bin/org.mozilla.firefox" >> "$GITHUB_ENV"
+      - name: Check that the plugin finds this build by itself
+        run: |
+          node -e 'import("./server/firefox.mjs").then(({ findFirefox }) => { const f = findFirefox(); console.log(f); if (f.kind !== process.argv[1]) process.exit(1); })' ${{ matrix.kind }}
       - name: Test
         run: ${{ matrix.window == 'headed' && 'xvfb-run -a -f "$TMPDIR/xauth"' || '' }} ${{ matrix.kind == 'flatpak' && 'dbus-run-session --' || '' }} node --test --test-reporter=tap
         env:

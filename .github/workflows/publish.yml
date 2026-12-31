@@ -40,8 +40,13 @@ jobs:
     if: needs.plan.outputs.new == 'true' || inputs.check_only
     uses: ./.github/workflows/test.yml
 
+  sandboxed:
+    needs: plan
+    if: needs.plan.outputs.new == 'true' || inputs.check_only
+    uses: ./.github/workflows/sandboxed.yml
+
   check:
-    needs: [plan, test]
+    needs: [plan, test, sandboxed]
     if: inputs.check_only
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -60,7 +65,7 @@ jobs:
           grep -q 'oidc Successfully retrieved' log.txt
 
   publish:
-    needs: [plan, test]
+    needs: [plan, test, sandboxed]
     if: needs.plan.outputs.new == 'true' && !inputs.check_only
     runs-on: ubuntu-latest
     timeout-minutes: 15

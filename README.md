@@ -107,7 +107,7 @@ Something out of date? [Tell us](https://github.com/chejungchang26/firefox-contr
 | macOS | `/Applications` and `~/Applications`, then PATH |
 | Linux | PATH and common folders, including snap; then Flatpak |
 
-Snap and Flatpak builds can only reach their own folders, so their profile is stored there. On Linux without a display, Firefox runs headless.
+Snap and Flatpak builds can only reach some folders, so their profile and downloads are kept in their own folder. A file to upload can be anywhere: the plugin copies it there, and deletes the copy when Firefox closes. On Linux without a display, Firefox runs headless.
 
 ## Options
 
@@ -190,7 +190,7 @@ Still stuck? [Open an issue](https://github.com/chejungchang26/firefox-control/i
 
 ## Test matrix
 
-For version 0.3.0-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+For version 0.3.1-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
 
 **Systems.** The full suite of 29 tests, which drives a real Firefox:
 
@@ -200,7 +200,8 @@ For version 0.3.0-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tes
 | macOS 26.7 (arm64) | 162 | ✅ | ✅ |
 | Ubuntu 26.04 (x64) | 162 | ✅ | ✅ |
 | Ubuntu 24.04 (x64) | ESR 153 | ⬜ | ✅ |
-| Linux, Snap or Flatpak Firefox | - | ⬜ | ⬜ |
+| Ubuntu 26.04 (x64), Snap Firefox | 162 | ✅ | ✅ |
+| Ubuntu 26.04 (x64), Flatpak Firefox | 162 | ✅ | ✅ |
 
 **Tools:**
 
@@ -226,7 +227,7 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 This is a beta.
 
 - Support for tools other than Claude Code is experimental.
-- Snap and Flatpak builds of Firefox are detected, but starting them has not been tested.
+- Snap and Flatpak builds of Firefox can only save downloads in some folders. Leave "Download folder" empty to use one that works.
 - Browser extensions and Firefox's own settings pages are not supported.
 - Firefox does not finish an HTML drag that is started by automation, so the plugin sends the drop events to the page itself. A page that checks for a real mouse may ignore them.
 - Only one client can be connected to a Firefox at a time.

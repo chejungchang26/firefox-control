@@ -154,10 +154,12 @@ test('select-all shortcut, upload, shadow DOM and covered elements', async () =>
   await ff.call('press_key', { key: 'Backspace' });
   assert.doesNotMatch(await ff.call('snapshot'), /Zoë.*value=/);
   assert.match(await ff.call('evaluate', { expression: 'document.querySelector("[name=name]").value.length' }), /\n0\n/);
-  const file = path.join(tmp, 'up.txt');
-  fs.writeFileSync(file, 'x');
+  // The Snap and Flatpak checks set a folder that Firefox cannot read itself.
+  const file = path.join(fs.mkdtempSync(path.join(process.env.FFC_TEST_UPLOADS ?? tmp, 'up-')), 'up.txt');
+  fs.writeFileSync(file, 'file text');
   await ff.call('upload', { ref: refFor(s, 'File'), files: [file] });
   assert.match(await ff.call('evaluate', { expression: '() => out.textContent' }), /up\.txt/);
+  assert.match(await ff.call('evaluate', { expression: '() => document.querySelector("[name=f]").files[0].text()' }), /file text/);
   assert.match(await ff.call('click', { ref: refFor(s, 'In shadow') }), /shadow hit/);
   assert.match(await ff.fail('click', { ref: refFor(s, 'Under') }), /covered by <div id="cover">/);
 });

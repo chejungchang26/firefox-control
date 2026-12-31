@@ -2,6 +2,20 @@
 
 The notes of each release, newest first. Older ones are on the [releases page](https://github.com/chejungchang26/firefox-control/releases).
 
+## 0.3.1-beta.1
+
+Snap and Flatpak builds of Firefox now work and are fully tested. Ubuntu installs Firefox as a Snap by default.
+
+### Fixed
+
+- **Uploads with Snap and Flatpak Firefox** (#1). These builds cannot read most folders, so an upload could fail. The plugin now gives Firefox a copy, and deletes it when Firefox closes.
+- **Downloads with Snap and Flatpak Firefox** (#1). When Firefox could not save to the chosen folder, the download was still reported as finished. Claude is now told that the file is not there.
+- **A Flatpak Firefox that hangs** (#1). Stopping it could have stopped another program instead, because a Flatpak has its own process numbers.
+
+### Changed
+
+- All tests now also run with the Snap and Flatpak builds before each release.
+
 ## 0.3.0-beta.1
 
 Downloads, drag and drop, and saving a page as PDF. These were the last actions missing for normal page checks.
