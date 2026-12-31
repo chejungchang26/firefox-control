@@ -23,7 +23,9 @@ section { padding-top: 72px } h2 { font-size: clamp(28px, 4vw, 40px); line-heigh
 .steps li:not(:last-child)::after { content: ""; position: absolute; left: 20px; top: 34px; bottom: 6px; width: 2px; background: var(--line) }
 .steps p { color: var(--soft) }
 .cmd { display: flex; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 12px 18px; margin-top: 12px } .cmd code { flex: 1; min-width: 0 }
-.cmd button { font: 600 15px/1 inherit; font-family: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 11px 14px; cursor: pointer; white-space: nowrap } .cmd button:hover { border-color: var(--ink) }
-.asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 30px 28px } .asks article { display: flex; flex-direction: column } .asks .cmd { flex: 1; align-items: flex-start } .asks code { font: inherit; font-size: 17px }
+.cmd button { font: inherit; font-size: 15px; font-weight: 600; line-height: 1; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 11px 14px; cursor: pointer; white-space: nowrap } .cmd button:hover { border-color: var(--ink) }
+.watch { margin: 44px 0 14px } .note { color: var(--soft); font-size: 16px; margin-top: 12px }
+article { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px 36px; align-items: start; padding: 30px 0; border-top: 1px solid var(--line) } @media (max-width: 860px) { article { grid-template-columns: 1fr } }
+article .cmd { flex-direction: column; align-items: flex-start } article code { font: inherit; font-size: 17px } main details { color: var(--soft) } main video { border-color: var(--line) }
 dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 26px 48px; margin-top: 28px } dt { font-weight: 650; font-size: 20px } dd { color: var(--soft); margin-top: 4px }
 footer { margin-top: 84px; padding: 26px 0 44px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15.5px } footer p { max-width: 56em }
