@@ -27,6 +27,12 @@ In Claude Code:
 
 When it asks where to install, choose **Install for you (user scope)**. If the plugin is not active right away, run `/reload-plugins`.
 
+To update later, run this in a terminal, then restart Claude Code. `claude plugin list` shows the version you have.
+
+```
+claude plugin update firefox-control@firefox-control-marketplace
+```
+
 To try a local copy for one session without installing:
 
 ```
