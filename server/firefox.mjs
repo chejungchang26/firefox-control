@@ -275,7 +275,8 @@ export async function launchFirefox({ executable, headless, profile, dataDir, pr
     async stop(pid) {
       const graceful = await Promise.race([exited.then(() => true), idle(8000).then(() => false)]);
       if (!graceful) {
-        for (const target of [pid, child.pid]) {
+        // A Flatpak has its own process numbers, so the one Firefox reports could be another program here.
+        for (const target of [found.kind === 'flatpak' ? null : pid, child.pid]) {
           try { if (target) process.kill(target, 'SIGKILL'); } catch { /* already gone */ }
         }
         await Promise.race([exited, idle(3000)]);
