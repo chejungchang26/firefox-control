@@ -222,6 +222,12 @@ test('cross-origin iframe below the fold', async () => {
 
 test('screenshots, viewport, scrolling and strict CSP', async () => {
   await ff.call('resize', { width: 400, height: 500 });
+  assert.match(await ff.call('resize', { width: 390 }), /390x500/);
+  assert.match(await ff.call('resize', { height: 600 }), /390x600/);
+  const status = await ff.call('status');
+  const [, installed] = status.match(/^Installed version: (\d[\d.]*)/m);
+  assert.match(status, new RegExp(`^Running: Firefox ${installed.replaceAll('.', '\\.')}`, 'm'));
+  await ff.call('resize', { width: 400, height: 500 });
   assert.match(await ff.call('evaluate', { expression: '[innerWidth, innerHeight]' }), /400,\s+500/);
   const file = path.join(tmp, 'shots', 'a.png');
   const shot = await ff.raw('screenshot', { save_path: file });

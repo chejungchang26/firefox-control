@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { findFirefox, resolveHeadless, profileRoot, profileName, projectRoot } from '../server/firefox.mjs';
+import { findFirefox, firefoxVersion, resolveHeadless, profileRoot, profileName, projectRoot } from '../server/firefox.mjs';
 import { parseKeys, checkUrl } from '../server/browser.mjs';
 import { releaseNotes } from '../scripts/release-notes.mjs';
 import { maskUrl, parseSites, urlAllowed } from '../server/limits.mjs';
@@ -43,6 +43,17 @@ test('Linux: package, snap wrapper and flatpak', () => {
   assert.deepEqual([flat.command, ...flat.args], ['flatpak', 'run', 'org.mozilla.firefox']);
   assert.match(profileRoot('snap', '/data', '/home/me'), /snap.firefox.common/);
   assert.equal(profileRoot('native', '/data'), '/data');
+});
+
+test('the installed version is known without starting Firefox', () => {
+  const ini = '[App]\nVendor=Mozilla\nName=Firefox\nVersion=154.0\nBuildID=1';
+  const version = (platform, command, heads, { kind = 'native', run } = {}) => firefoxVersion({ command, kind }, fake(platform, [], { heads, run }));
+  assert.equal(version('win32', 'C:\\Firefox\\firefox.exe', { 'C:\\Firefox\\application.ini': ini }), '154.0');
+  assert.equal(version('win32', 'C:\\Firefox\\firefox.exe', {}), null);
+  assert.equal(version('darwin', '/Applications/Firefox.app/Contents/MacOS/firefox', { '/Applications/Firefox.app/Contents/Resources/application.ini': ini }), '154.0');
+  assert.equal(version('linux', '/usr/bin/firefox', { '/snap/firefox/current/usr/lib/firefox/application.ini': ini }, { kind: 'snap' }), '154.0');
+  assert.equal(version('linux', 'flatpak', {}, { kind: 'flatpak', run: () => '\n          ID: org.mozilla.firefox\n     Version: 154.0.1\n' }), '154.0.1');
+  assert.equal(version('linux', '/usr/bin/firefox', {}, { run: (c, a) => (a[0] === '--version' ? 'Mozilla Firefox 154.0\n' : '') }), '154.0');
 });
 
 test('a missing Firefox gives install advice', () => {

@@ -2,6 +2,15 @@
 
 The notes of each release, newest first. Older ones are on the [releases page](https://github.com/chejungchang26/firefox-control/releases).
 
+## 0.3.3-beta.1
+
+Two problems found while testing on a Linux desktop with Snap Firefox 154.
+
+### Fixed
+
+- **`firefox_resize` with only a width or only a height now works.** Before, it reset the size without saying so. The value you leave out now stays as it is.
+- **`firefox_status` shows the installed Firefox version** before Firefox has started.
+
 ## 0.3.2-beta.1
 
 Dragging now works on ordinary boards and lists. We noticed the problem while recording a demo.

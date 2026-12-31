@@ -651,8 +651,14 @@ export class Browser {
   }
 
   async resize({ width, height }) {
-    await this.bidi.send('browsingContext.setViewport', { context: this.active, viewport: width && height ? { width, height } : null });
-    return width && height ? `Viewport set to ${width}x${height}.` : 'Viewport reset to the window size.';
+    if (!width !== !height) {
+      // Only one value: keep the other as it is now.
+      const now = (await this.call(() => `${innerWidth} ${innerHeight}`, [])).value.split(' ').map(Number);
+      width ??= now[0];
+      height ??= now[1];
+    }
+    await this.bidi.send('browsingContext.setViewport', { context: this.active, viewport: width ? { width, height } : null });
+    return width ? `Viewport set to ${width}x${height}.` : 'Viewport reset to the window size.';
   }
 
   async close() {

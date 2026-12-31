@@ -99,6 +99,20 @@ function describe(exe, sys) {
   return { command: exe, args: [], kind: 'native' };
 }
 
+/** The version of an installed Firefox, without starting it, or null. */
+export function firefoxVersion({ command, kind }, sys = realSystem()) {
+  if (kind === 'flatpak') return sys.run('flatpak', ['info', FLATPAK_ID]).match(/^\s*Version:\s*(\S+)/m)?.[1] ?? null;
+  const p = sys.platform === 'win32' ? path.win32 : path.posix;
+  const dir = p.dirname(sys.realpath(command) ?? command);
+  const folders = kind === 'snap' ? ['/snap/firefox/current/usr/lib/firefox'] : [dir, p.join(dir, '../Resources')];
+  for (const f of folders) {
+    const version = sys.readHead(p.join(f, 'application.ini')).match(/^Version=(\S+)/m)?.[1];
+    if (version) return version;
+  }
+  // A start script says nothing about the folder. Windows prints no version.
+  return sys.platform === 'win32' ? null : sys.run(command, ['--version']).match(/Firefox (\S+)/)?.[1] ?? null;
+}
+
 /** Sandboxed builds can only reach their own folders, so the profile has to live there. */
 export function profileRoot(kind, dataDir, home = os.homedir()) {
   if (kind === 'snap') return path.join(home, 'snap/firefox/common/claude-firefox-control');

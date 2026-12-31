@@ -202,9 +202,9 @@ Still stuck? [Open an issue](https://github.com/chejungchang26/firefox-control/i
 
 ## Test matrix
 
-For version 0.3.2-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+For version 0.3.3-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
 
-**Systems.** The full suite of 29 tests, which drives a real Firefox:
+**Systems.** The full suite of 31 tests, which drives a real Firefox:
 
 | System | Firefox | With a window | Headless |
 | --- | --- | --- | --- |
@@ -219,7 +219,7 @@ For version 0.3.2-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tes
 
 | Tool | Installs from GitHub | Finds the tools | Used in a real conversation |
 | --- | --- | --- | --- |
-| Claude Code 2.1.358 | ✅ | ✅ | 🟡 Linux only |
+| Claude Code 2.1.358 | ✅ | ✅ | 🟡 Linux only, also on a desktop with Snap Firefox 154 |
 | GitHub Copilot CLI 1.0.129 | ✅ | 🟡 server is listed, not started | ⬜ |
 | Grok Build 1.0.122 | ✅ | ✅ | ⬜ |
 | VS Code with Copilot | ⬜ | ⬜ | ⬜ |
