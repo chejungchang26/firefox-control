@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>firefox-control：讓 Claude 操作 Firefox</title><meta name="description" content="Claude Code 的免費插件。Claude 會用真的 Firefox 打開你的網頁，點擊、輸入、找出問題，修好後再確認一次。">
+<meta property="og:type" content="website"><meta property="og:title" content="firefox-control：讓 Claude 操作 Firefox"><meta property="og:description" content="Claude Code 的免費插件。Claude 會用真的 Firefox 打開你的網頁，點擊、輸入、找出問題，修好後再確認一次。">
+<meta property="og:url" content="https://chejungchang26.github.io/firefox-control/zh-TW/"><meta property="og:image" content="https://chejungchang26.github.io/firefox-control/media/intro-zh.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="../"><link rel="stylesheet" href="../style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2310243a'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23ffc928' stroke-width='4'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="top">
+  <nav><strong>firefox-control</strong><a href="https://github.com/chejungchang26/firefox-control">GitHub</a><a href="../" lang="en" hreflang="en">English</a></nav>
+  <header><h1>讓 Claude <span>幫你操作</span> <mark>Firefox</mark></h1><p>Claude Code 的免費插件。Claude 會用真的 Firefox 打開你的網頁，點擊、輸入、找出問題，修好後再確認一次。</p><p class="go"><a class="main" href="#setup">開始安裝</a><a href="https://github.com/chejungchang26/firefox-control">到 GitHub 查看</a></p></header>
+  <figure>
+    <video controls playsinline preload="metadata" width="1920" height="1080" poster="../media/intro-zh.jpg" src="../media/intro-zh.mp4"></video>
+    <figcaption>40 秒，沒有聲音。畫面為真實操作，省略了部分步驟，也調整過速度。</figcaption>
+    <details><summary>影片內容文字版</summary><ol><li>使用者告訴 Claude：「localhost:3000 的結帳按鈕（Checkout）按了沒反應。請用 Firefox 找出原因、修好，再確認可以用。」</li><li>Claude 用 Firefox 打開商店網頁，按下 Checkout，畫面沒有任何反應。</li><li>它查看 console，找到原因：網頁呼叫的是 <code>/api/chekout</code>，得到 404 錯誤。</li><li>它把網址改成正確的 <code>/api/checkout</code>。</li><li>它重新載入網頁，再按一次 Checkout，畫面出現「Thank you! Order #1042 is confirmed.」。</li><li>最後說明哪裡出錯。</li></ol></details>
+  </figure>
+</div>
+<main>
+  <section id="setup"><h2>安裝步驟</h2><p class="lead">需要 <a href="https://www.firefox.com">Firefox</a> 153 以上、<a href="https://nodejs.org">Node.js</a> 22 以上，以及 <a href="https://code.claude.com/docs/en/overview">Claude Code</a>。支援 Windows、macOS 與 Linux。</p>
+    <ol class="steps"><li><h3>加入插件來源</h3><p>打開 Claude Code，輸入這一行。</p><div class="cmd"><code>/plugin marketplace add chejungchang26/firefox-control</code><button type="button" data-copy>複製</button></div></li><li><h3>安裝插件</h3><p>如果 Claude Code 詢問選項，全部維持原樣就可以。</p><div class="cmd"><code>/plugin install firefox-control@firefox-control-marketplace</code><button type="button" data-copy>複製</button></div></li><li><h3>重新啟動 Claude Code</h3><p>關閉後再打開，插件才會載入。</p></li><li><h3>試試看</h3><p>Firefox 視窗會打開。Claude Code 可能會在每個動作前先問你，由你決定。</p><div class="cmd"><code>用 Firefox 打開 example.com，告訴我網頁上有什麼</code><button type="button" data-copy>複製</button></div></li></ol><p>沒有成功？先看<a href="https://github.com/chejungchang26/firefox-control#troubleshooting">常見問題的解法（英文）</a>，或<a href="https://github.com/chejungchang26/firefox-control/issues/new/choose">告訴我們發生了什麼事</a>，可以用中文。</p></section>
+  <section><h2>你可以這樣說</h2><p class="lead">複製一句，把網址換成你自己的網頁。</p>
+    <div class="asks"><article><h3>測試表單</h3><div class="cmd"><code>用 Firefox 打開 localhost:3000，用假資料註冊一個使用者，確認有出現歡迎訊息，並告訴我 console 有沒有錯誤。</code><button type="button" data-copy>複製</button></div></article><article><h3>檢查手機和電腦的畫面</h3><div class="cmd"><code>把 localhost:3000 在 390 和 1280 像素寬各截一張圖，告訴我窄的那張哪裡跑版。</code><button type="button" data-copy>複製</button></div></article><article><h3>找出按鈕沒反應的原因</h3><div class="cmd"><code>用 Firefox 打開 localhost:3000/cart，按下結帳，找出為什麼沒反應。請查看 console 和失敗的請求。</code><button type="button" data-copy>複製</button></div></article><article><h3>拖放、下載、存檔</h3><div class="cmd"><code>用 Firefox 打開 localhost:3000/board，把第一張卡片拖到「完成」，下載報表，再把網頁存成 PDF。</code><button type="button" data-copy>複製</button></div></article></div></section>
+  <section><h2>一切由你掌控</h2><dl><div><dt>點擊是真的</dt><dd>Claude 和你一樣，可以按下購買、傳送或刪除。盡量在測試網站上使用。</dd></div><div><dt>限制可以去的網站</dt><dd>把「Allowed sites」設成 <code>localhost</code>，Firefox 就連不到其他網站。</dd></div><div><dt>只看不動</dt><dd>在唯讀模式（Read-only mode）下，Claude 可以打開和閱讀網頁，但不能點擊或輸入。</dd></div><div><dt>不是你平常用的 Firefox</dt><dd>插件使用獨立的設定檔，裡面沒有你的書籤、密碼和登入狀態。</dd></div></dl></section>
+</main>
+<footer><p>目前是測試版，由 CHE JUNG CHANG 與 AI 製作。這是獨立專案，並非由 Mozilla 或 Anthropic 製作或提供支援。Firefox 是 Mozilla Foundation 的商標。</p></footer>
+<script>
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const code = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(code.textContent); b.textContent = '已複製'; setTimeout(() => (b.textContent = '複製'), 1800); }
+  catch { getSelection().selectAllChildren(code); }
+});
+</script>
+</body></html>

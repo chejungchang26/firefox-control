@@ -1,0 +1,29 @@
+:root { --ink: #10243a; --soft: #4a6076; --page: #f3f7fb; --line: #c9d6e3; --card: #fff; --mark: #ffc928; --link: #0b5cad; color-scheme: light }
+@media (prefers-color-scheme: dark) { :root { --ink: #e8eff6; --soft: #a5b7c9; --page: #0b1826; --line: #2b4058; --card: #13273c; --link: #8fc4ff; color-scheme: dark } }
+* { box-sizing: border-box; margin: 0 }
+html { scroll-behavior: smooth } @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+body { font: 18px/1.65 Inter, system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", sans-serif; color: var(--ink); background: var(--page) }
+a { color: var(--link); text-underline-offset: 3px } :focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; border-radius: 4px }
+code { font-family: ui-monospace, "SF Mono", Consolas, "DejaVu Sans Mono", monospace; font-size: .9em; overflow-wrap: anywhere }
+nav, header, figure, main, footer { width: min(1080px, 100% - 40px); margin-inline: auto }
+.top { background: #10243a; color: #fff; padding-bottom: 56px } .top a { color: #fff }
+nav { display: flex; gap: 26px; align-items: baseline; padding: 20px 0 } nav strong { margin-right: auto; font-size: 20px }
+header { padding: 44px 0 40px }
+h1 { font-size: clamp(38px, 6.6vw, 72px); line-height: 1.12; letter-spacing: -.025em; text-wrap: balance } :lang(zh-TW) h1 { letter-spacing: 0; line-height: 1.25; font-size: clamp(34px, 5.8vw, 62px) }
+:lang(zh-TW) h1 span { white-space: nowrap }
+h1 mark { color: inherit; background: linear-gradient(transparent 84%, var(--mark) 84%, var(--mark) 94%, transparent 94%) }
+header p { font-size: 21px; color: #c9d6e3; max-width: 34em; margin-top: 22px }
+.go { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center } .go .main { background: var(--mark); color: #10243a; font-weight: 650; padding: 11px 24px; border-radius: 9px; text-decoration: none } .go .main:hover { background: #ffd658 }
+video { display: block; width: 100%; height: auto; border-radius: 14px; background: #0a1826; border: 1px solid #35506c }
+figcaption, details { color: #b4c5d6; font-size: 16px; margin-top: 12px } summary { cursor: pointer; width: fit-content } details ol { padding-left: 24px; margin-top: 10px; max-width: 46em }
+section { padding-top: 72px } h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.25; text-wrap: balance } h3 { font-size: 21px; line-height: 1.4 }
+.lead { color: var(--soft); margin: 12px 0 30px; max-width: 44em }
+.steps { list-style: none; padding: 0; counter-reset: n; margin-bottom: 28px }
+.steps li { counter-increment: n; position: relative; padding: 0 0 34px 66px } .steps li::before { content: counter(n); position: absolute; left: 0; top: -5px; width: 42px; height: 42px; border: 4px solid var(--mark); border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--page); z-index: 1 }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: 20px; top: 34px; bottom: 6px; width: 2px; background: var(--line) }
+.steps p { color: var(--soft) }
+.cmd { display: flex; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 12px 18px; margin-top: 12px } .cmd code { flex: 1; min-width: 0 }
+.cmd button { font: 600 15px/1 inherit; font-family: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 11px 14px; cursor: pointer; white-space: nowrap } .cmd button:hover { border-color: var(--ink) }
+.asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 30px 28px } .asks article { display: flex; flex-direction: column } .asks .cmd { flex: 1; align-items: flex-start } .asks code { font: inherit; font-size: 17px }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 26px 48px; margin-top: 28px } dt { font-weight: 650; font-size: 20px } dd { color: var(--soft); margin-top: 4px }
+footer { margin-top: 84px; padding: 26px 0 44px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15.5px } footer p { max-width: 56em }
