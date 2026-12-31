@@ -29,6 +29,7 @@ Use a screenshot only when the look of the page matters.
 - **Testing a web app**: also check `firefox_console` with `level: "error"`. For wrong or slow data, look at `firefox_network`.
 - **CSS or JavaScript changes do not show**: reload with `action: "reload"` and `no_cache: true`.
 - **A download is still running**: use `firefox_wait` with `download: true`.
+- **A drop zone or list item has no ref**: `firefox_drag` also takes a CSS selector for `ref` and `to`. Do not change the page to make it draggable.
 - **"does not accept it at that place"** after a drag: aim at another element, or add `by_x` and `by_y`. For a slider, `firefox_type` or the arrow keys are often easier.
 - **"not on the list of allowed sites"**: the user limits which sites you can open. Tell them which host was blocked. Do not look for a way around it, also not with other tools.
 

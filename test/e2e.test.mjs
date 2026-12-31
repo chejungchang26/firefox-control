@@ -355,10 +355,13 @@ const DRAG = `<title>Drag</title><style>.b{position:absolute;width:90px;height:6
 <div class="b" tabindex="0" role="button" aria-label="Late" id="late" style="left:20px;top:120px">Late</div>
 <div class="b" tabindex="0" role="button" aria-label="Box" id="box" style="left:20px;top:220px">Box</div>
 <div class="b" tabindex="0" role="button" aria-label="Stuck" id="stuck" draggable="true" style="left:20px;top:320px">Stuck</div>
+<div class="b" draggable="true" id="plain" style="left:20px;top:420px">Plain <small>card</small></div>
+<div class="b" id="column" style="left:300px;top:420px"></div>
 <div class="b" tabindex="0" role="button" aria-label="Far" style="left:20px;top:5000px">Far</div>
 <script>window.seen = [];
   for (const t of ['dragstart', 'drop', 'dragend', 'click']) addEventListener(t, (e) => seen.push(t + ':' + (e.target.id || e.target.textContent)));
-  for (const el of [card, late]) el.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', el.id));
+  column.addEventListener('dragover', (e) => e.preventDefault());
+  for (const el of [card, late, plain]) el.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', el.id));
   late.addEventListener('pointerdown', () => { late.draggable = true; }); // as SortableJS does
   stuck.addEventListener('dragstart', (e) => e.preventDefault());
   zone.addEventListener('dragover', (e) => e.preventDefault());
@@ -380,6 +383,12 @@ test('drag and drop, with HTML events and with the mouse', async () => {
   assert.match(await ff.fail('drag', { ref: refFor(s, 'Card'), to: refFor(s, 'Wall') }), /does not accept/);
   assert.equal(await seen(), 'dragstart:card,dragend:card');
   assert.match(await ff.fail('drag', { ref: refFor(s, 'Stuck'), to: refFor(s, 'Zone') }), /did not let/);
+  assert.match(s, /\[e\d+\] draggable "Plain card"\n/);
+  await ff.call('drag', { ref: refFor(s, 'Plain card'), to: '#column' }); // an empty column has no ref
+  assert.equal(await seen(), 'dragstart:stuck,dragstart:plain,drop:column,dragend:plain');
+  await ff.call('drag', { ref: '#plain', to: '#column' });
+  assert.equal(await seen(), 'dragstart:plain,drop:column,dragend:plain');
+  assert.match(await ff.fail('drag', { ref: '#plain', to: '#nothing' }), /No element matches #nothing/);
   await ff.call('drag', { ref: refFor(s, 'Box'), to: refFor(s, 'Wall'), by_y: 100 });
   const where = () => ff.call('evaluate', { expression: 'box.style.left + " " + box.style.top' });
   assert.match(await where(), /500px 120px/);

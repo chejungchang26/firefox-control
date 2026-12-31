@@ -25,6 +25,8 @@ In Claude Code:
 /plugin install firefox-control@firefox-control-marketplace
 ```
 
+When it asks where to install, choose **Install for you (user scope)**. If the plugin is not active right away, run `/reload-plugins`.
+
 To try a local copy for one session without installing:
 
 ```
@@ -194,7 +196,7 @@ Still stuck? [Open an issue](https://github.com/chejungchang26/firefox-control/i
 
 ## Test matrix
 
-For version 0.3.1-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+For version 0.3.2-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
 
 **Systems.** The full suite of 29 tests, which drives a real Firefox:
 

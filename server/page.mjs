@@ -35,6 +35,7 @@ export function snapshotPage(nextRef, selector) {
     }
     if (el.isContentEditable && !el.parentElement?.isContentEditable) return 'textbox';
     if (el.hasAttribute('onclick') || (el.hasAttribute('tabindex') && el.tabIndex >= 0)) return 'clickable';
+    if (el.getAttribute('draggable') === 'true') return 'draggable';
     return null;
   };
   const name = (el) => {
@@ -103,7 +104,7 @@ export function snapshotPage(nextRef, selector) {
       flush();
       lines.push(prefix + describe(node, k));
       prefix = '';
-      if (k !== 'clickable' && k !== 'treeitem') return;
+      if (k !== 'clickable' && k !== 'draggable' && k !== 'treeitem') return;
     }
     if (tag === 'svg' || tag === 'canvas' || tag === 'select') return;
     if (tag === 'img') {
@@ -120,8 +121,8 @@ export function snapshotPage(nextRef, selector) {
     const saved = prefix;
     if (/^h[1-6]$/.test(tag)) prefix = '#'.repeat(+tag[1]) + ' ';
     else if (tag === 'li') prefix = '- ';
-    // A clickable container already printed its text as its name.
-    if (k === 'clickable' && !node.querySelector('a, button, input, select, textarea, [role], [tabindex], [onclick]')) return void (prefix = saved);
+    // A clickable or draggable container already printed its text as its name.
+    if ((k === 'clickable' || k === 'draggable') && !node.querySelector('a, button, input, select, textarea, [role], [tabindex], [onclick], [draggable=true]')) return void (prefix = saved);
     for (const c of children(node)) walk(c, hidden);
     if (block) flush();
     if (/^(h[1-6]|li)$/.test(tag)) prefix = '';
@@ -138,6 +139,18 @@ export function snapshotPage(nextRef, selector) {
     nextRef,
     scroll: s ? { y: Math.round(scrollY), max: Math.max(0, s.scrollHeight - innerHeight) } : null,
   };
+}
+
+/** Give the first element that matches a selector a ref, as a snapshot does. */
+export function refForSelector(nextRef, selector) {
+  const el = document.querySelector(selector);
+  if (!el) return { error: `No element matches ${selector}` };
+  const refs = (globalThis.refs ??= new Map());
+  const ids = (globalThis.ids ??= new WeakMap());
+  const id = ids.get(el) ?? `e${nextRef}`;
+  ids.set(el, id);
+  refs.set(id, new WeakRef(el));
+  return { id };
 }
 
 /** Look up a ref and get it ready for an action. */

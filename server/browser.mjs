@@ -394,8 +394,20 @@ export class Browser {
     return `${hover ? 'Hovered over' : 'Clicked'} ${ref}.${opened ? ` ${opened} new tab opened; use firefox_tabs to switch to it.` : ''}\n${await this.where()}`;
   }
 
-  async drag({ ref, to, by_x = 0, by_y = 0 }) {
-    if (!to && !by_x && !by_y) throw new Error('Pass to, or by_x and by_y.');
+  /** A drop zone or list item often has no ref, so a CSS selector works too. */
+  async refFor(target, context = this.active) {
+    if (/^e\d+$/.test(target)) return target;
+    const r = fromRemote(await this.call(page.refForSelector, [this.nextRef, target], context));
+    if (r.error) throw new Error(r.error);
+    if (r.id === `e${this.nextRef}`) this.nextRef++;
+    this.refs.set(r.id, context);
+    return r.id;
+  }
+
+  async drag({ ref: from, to: onto, by_x = 0, by_y = 0 }) {
+    if (!onto && !by_x && !by_y) throw new Error('Pass to, or by_x and by_y.');
+    const ref = await this.refFor(from);
+    const to = onto && (await this.refFor(onto, this.refs.get(ref)));
     const { context, node } = await this.element(ref, 'pointer');
     const target = to ? await this.element(to, 'raw') : { context, node };
     if (target.context !== context) throw new Error('Both elements must be in the same page or iframe.');

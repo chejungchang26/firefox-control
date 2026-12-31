@@ -93,8 +93,8 @@ export const tools = [
   tool('hover', 'Hover over an element', 'Move the mouse over an element, for example to open a menu.', { ref }, ['ref'], (b, a) => b.pointer(a.ref, { hover: true })),
 
   tool('drag', 'Drag an element', 'Drag an element onto another one, or by a distance. For lists, boards, sliders and drop zones.', {
-    ref: { ...ref, description: 'Element to drag' },
-    to: { ...ref, description: 'Element to drop it on (its middle)' },
+    ref: { ...ref, description: 'Element to drag: a ref, or a CSS selector if it has none' },
+    to: { ...ref, description: 'Element to drop it on (its middle): a ref, or a CSS selector such as "#done" for a place without one' },
     by_x: { type: 'integer', description: 'Pixels to the right (negative: left), from the middle of "to", or of the element itself without "to"' },
     by_y: { type: 'integer', description: 'Pixels down (negative: up)' },
   }, ['ref'], (b, a) => b.drag(a)),

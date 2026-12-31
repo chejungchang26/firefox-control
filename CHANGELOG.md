@@ -2,6 +2,15 @@
 
 The notes of each release, newest first. Older ones are on the [releases page](https://github.com/chejungchang26/firefox-control/releases).
 
+## 0.3.2-beta.1
+
+Dragging now works on ordinary boards and lists. We noticed the problem while recording a demo.
+
+### Fixed
+
+- **Cards that can be dragged now have a ref.** Before, a card that was only marked as draggable had none, so Claude could not drag it without changing the page.
+- **`firefox_drag` also accepts a CSS selector**, for example to drop a card in an empty column.
+
 ## 0.3.1-beta.1
 
 Snap and Flatpak builds of Firefox now work and are fully tested. Ubuntu installs Firefox as a Snap by default.

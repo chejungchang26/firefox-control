@@ -1,6 +1,6 @@
 {
   "name": "firefox-control",
-  "version": "0.3.1-beta.1",
+  "version": "0.3.2-beta.1",
   "mcpName": "io.github.chejungchang26/firefox-control",
   "description": "MCP server that controls Firefox on Windows, macOS and Linux: navigate, read pages, click, type, take screenshots and inspect console errors.",
   "keywords": ["mcp", "mcp-server", "firefox", "browser", "automation", "webdriver-bidi"],
