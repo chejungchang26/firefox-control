@@ -2,6 +2,10 @@
 
 A Claude Code plugin that lets Claude control Firefox on Windows, macOS and Linux: open pages, read them, click, fill in forms, take screenshots, and check console errors and network requests.
 
+**[Watch the video and set it up](https://chejungchang26.github.io/firefox-control/)** · **[中文影片與安裝步驟](https://chejungchang26.github.io/firefox-control/zh-TW/)**
+
+[![Claude clicks a Checkout button that does nothing, finds the wrong address in the console, fixes it, and checks it again in Firefox](https://raw.githubusercontent.com/chejungchang26/firefox-control/gh-pages/media/demo.gif)](https://chejungchang26.github.io/firefox-control/)
+
 It talks to Firefox over WebDriver BiDi, the automation protocol built into Firefox. There is nothing else to install: no geckodriver, no npm packages, no browser extension.
 
 This is an independent project. It is not made, endorsed or supported by Mozilla or Anthropic. Firefox is a trademark of the Mozilla Foundation.
