@@ -89,7 +89,12 @@ export class Browser {
         this.downloadFolder = folder;
         await bidi.send('browser.setDownloadBehavior', { downloadBehavior: folder ? { type: 'allowed', destinationFolder: folder } : { type: 'denied' } });
       }
-      const { contexts } = await bidi.send('browsingContext.getTree', { maxDepth: 0 });
+      // Right after the start, Firefox can list a tab that is not ready and has no id yet.
+      let contexts = await this.listTabs();
+      for (let i = 0; i < 50 && !contexts.length; i++) {
+        await sleep(100);
+        contexts = await this.listTabs();
+      }
       for (const c of contexts) this.#tab(c.context);
       this.active = contexts.at(-1)?.context ?? null;
       if (this.options.sites) await this.#checkLimits();
@@ -140,7 +145,7 @@ export class Browser {
   #listen(bidi) {
     const on = (names, fn) => names.forEach((n) => bidi.on(n, fn));
     on(['browsingContext.contextCreated'], (e) => {
-      if (!e.parent) this.#tab(e.context);
+      if (!e.parent && e.context) this.#tab(e.context);
     });
     on(['browsingContext.contextDestroyed'], (e) => {
       this.tabs.delete(e.context);
@@ -217,33 +222,33 @@ export class Browser {
     }
   }
 
-  /** Firefox can lose the page behind a tab, seen right after a start on Windows. Every later action would fail, so replace the tab. */
+  /**
+   * Firefox can lose the page behind a tab, seen after a restart on Windows. Scripts may still run in it, but it cannot
+   * open a page any more. Every later action would fail, so replace the tab.
+   */
   async withRepair(act, repeatable) {
     const tab = this.active;
+    const lost = (e) => e.code === 'no such frame' && this.bidi && this.active === tab;
     try {
       return await act();
     } catch (e) {
-      if (e.code !== 'no such frame' || !this.bidi || this.active !== tab) throw e;
-      const replaced = await this.#replaceLostTab();
-      if (repeatable) return act();
-      if (replaced) throw new Error('Firefox lost this tab, so a new, empty one was opened. Open the page again with firefox_navigate.');
-      throw e;
+      if (!lost(e)) throw e;
+      if (!repeatable) throw new Error(`${e.message}\nFirefox may have lost this page. Open it again with firefox_navigate.`);
     }
-  }
-
-  /** While a tab changes process this can also fail for a moment, so look more than once. */
-  async #replaceLostTab() {
-    const context = this.active;
-    for (let i = 0; i < 4; i++) {
-      if (i) await sleep(150);
-      const lost = await this.bidi.send('script.evaluate', { expression: '1', target: { context }, awaitPromise: false }, 2000).then(() => false, (e) => e.code === 'no such frame');
-      if (!lost) return false;
+    // While a tab changes process this can also fail for a moment, so try the same tab again first.
+    for (let i = 0; i < 3; i++) {
+      await sleep(150);
+      try {
+        return await act();
+      } catch (e) {
+        if (!lost(e)) throw e;
+      }
     }
     this.active = (await this.bidi.send('browsingContext.create', { type: 'tab' })).context;
     this.#tab(this.active);
-    this.tabs.delete(context);
-    await this.bidi.send('browsingContext.close', { context }, 2000).catch(() => {});
-    return true;
+    this.tabs.delete(tab);
+    await this.bidi.send('browsingContext.close', { context: tab }, 2000).catch(() => {});
+    return act();
   }
 
   async call(fn, args, context = this.active) {
@@ -584,7 +589,7 @@ export class Browser {
 
   async listTabs() {
     const { contexts } = await this.bidi.send('browsingContext.getTree', { maxDepth: 0 });
-    return contexts;
+    return contexts.filter((c) => c.context);
   }
 
   async tabsAction({ action, index, url }) {

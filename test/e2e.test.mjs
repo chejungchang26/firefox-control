@@ -441,6 +441,27 @@ test('downloads are reported, and never overwrite or leave the folder', async ()
   await wrong.stop();
 });
 
+test('waits for a first tab that is not ready yet', async () => {
+  const send = Bidi.prototype.send;
+  let early = 3;
+  Bidi.prototype.send = async function (method, ...rest) {
+    const r = await send.call(this, method, ...rest);
+    return method === 'browsingContext.getTree' && early-- > 0 ? { contexts: [{ context: null, url: 'about:blank' }] } : r;
+  };
+  const dir = path.join(tmp, 'early');
+  fs.mkdirSync(dir);
+  const b = new Browser({ executable: process.env.FIREFOX_CONTROL_PATH, headless: process.env.FIREFOX_CONTROL_HEADLESS ?? 'auto', dataDir: dir, project: dir });
+  try {
+    await b.start({});
+    assert.ok(b.active);
+    assert.deepEqual([...b.tabs.keys()], [b.active]);
+    assert.match(await b.navigate({ url: base() }), /^Page: Form/);
+  } finally {
+    Bidi.prototype.send = send;
+    await b.close();
+  }
+});
+
 test('a tab that Firefox has lost is replaced', async () => {
   const dir = path.join(tmp, 'lost');
   fs.mkdirSync(dir);
@@ -452,7 +473,8 @@ test('a tab that Firefox has lost is replaced', async () => {
     const lose = (tab, times) => {
       failures = times;
       b.bidi.send = (method, params, timeout) => {
-        const hit = method !== 'browsingContext.close' && [params?.context, params?.target?.context].includes(tab) && failures-- > 0;
+        // Scripts still run in a lost tab.
+        const hit = ['browsingContext.navigate', 'browsingContext.setViewport', 'browsingContext.print'].includes(method) && params.context === tab && failures-- > 0;
         return hit ? Promise.reject(new BidiError('no such frame', 'BrowsingContext does no longer exist')) : send(method, params, timeout);
       };
     };
@@ -462,11 +484,12 @@ test('a tab that Firefox has lost is replaced', async () => {
     assert.match(await open(), /^Page: Form/);
     assert.equal(b.active, first);
     lose(first, Infinity);
+    await assert.rejects(b.withRepair(() => b.pdf({ save_path: path.join(tmp, 'lost.pdf') }), false), /Open it again with firefox_navigate/);
     assert.match(await open(), /^Page: Form/);
     const second = b.active;
     assert.notEqual(second, first);
     lose(second, Infinity);
-    await assert.rejects(b.withRepair(() => b.evaluate('1'), false), /Open the page again/);
+    assert.match(await b.withRepair(() => b.resize({ width: 400, height: 300 }), true), /400x300/);
     assert.notEqual(b.active, second);
     assert.equal(b.tabs.size, 1);
     assert.equal((await b.listTabs()).length, 1);

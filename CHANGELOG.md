@@ -2,6 +2,15 @@
 
 The notes of each release, newest first. Older ones are on the [releases page](https://github.com/manykettles/firefox-control/releases).
 
+## 0.3.5-beta.1
+
+Firefox starts more reliably on Windows.
+
+### Fixed
+
+- **Sometimes no page could be opened after Firefox started on Windows.** The plugin could pick the first tab before it was ready. It now waits for it.
+- **A tab that Firefox lost is now also replaced when scripts still run in it.** Before, the plugin kept using it, and opening a page failed until Firefox was restarted.
+
 ## 0.3.4-beta.1
 
 firefox-control moved from `chejungchang26` to the `manykettles` organization on GitHub. The plugin itself works as before.

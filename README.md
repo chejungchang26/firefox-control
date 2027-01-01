@@ -202,9 +202,9 @@ Still stuck? [Open an issue](https://github.com/manykettles/firefox-control/issu
 
 ## Test matrix
 
-For version 0.3.4-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+For version 0.3.5-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
 
-**Systems.** The full suite of 31 tests, which drives a real Firefox:
+**Systems.** The full suite of 32 tests, which drives a real Firefox:
 
 | System | Firefox | With a window | Headless |
 | --- | --- | --- | --- |
