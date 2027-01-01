@@ -8,7 +8,7 @@ Firefox starts more reliably on Windows.
 
 ### Fixed
 
-- **Sometimes no page could be opened after Firefox started on Windows.** Now and then all tabs of a new Firefox stop working. The plugin now notices this and starts Firefox again, before anything is open in it.
+- **Sometimes no page could be opened after Firefox started on Windows.** Now and then all tabs of a new Firefox stop working. The plugin now notices this and starts Firefox again. If that happens later, it tells you that the other tabs are gone.
 - **A tab that Firefox lost is now also replaced when scripts still run in it.** Before, the plugin kept using it, and opening a page failed until Firefox was restarted.
 - **Opening a page now also works when Firefox removes the tab at that moment.** The plugin uses an empty tab or opens a new one, and leaves your other tabs alone.
 

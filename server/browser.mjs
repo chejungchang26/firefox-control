@@ -78,6 +78,7 @@ export class Browser {
       });
       this.bidi = bidi;
       this.proc = proc;
+      this.headless = headless; // as asked for, to start the same way again
       this.caps = capabilities;
       this.#listen(bidi);
       await bidi.send('session.subscribe', {
@@ -279,8 +280,20 @@ export class Browser {
     }
     // Any other tab can hold a page that is still needed, so only take an empty one.
     const empty = (await this.listTabs()).findLast((c) => c.context !== tab && c.url === 'about:blank');
-    if (empty) this.active = empty.context;
-    else await this.#newTab();
+    if (empty) {
+      this.active = empty.context;
+    } else {
+      try {
+        await this.#newTab();
+      } catch (e) {
+        // When not one tab works any more, there is nothing left to keep. Never close a Firefox that the user started.
+        if (!this.proc || !this.bidi || (await this.listTabs()).length) throw e;
+        const { headless } = this;
+        await this.close();
+        await this.start({ headless });
+        return `All tabs of Firefox stopped working, so it was started again. Other tabs that were open are gone.\n${await act()}`;
+      }
+    }
     this.#tab(this.active);
     if (this.tabs.delete(tab)) await this.bidi.send('browsingContext.close', { context: tab }, 2000).catch(() => {});
     return act();
@@ -630,8 +643,7 @@ export class Browser {
   async tabsAction({ action, index, url }) {
     if (action === 'new') {
       const target = url && this.#address(url);
-      this.active = (await this.bidi.send('browsingContext.create', { type: 'tab' })).context;
-      this.#tab(this.active);
+      await this.#newTab();
       if (target) await this.navigate({ url: target });
     } else if (action !== 'list') {
       const tab = (await this.listTabs())[index];

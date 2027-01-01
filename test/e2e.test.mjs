@@ -446,7 +446,10 @@ test('starts again when Firefox cannot open a tab', async () => {
   const sessions = new Set();
   let broken = 1;
   let early = 3;
+  let dead;
   Bidi.prototype.send = async function (method, ...rest) {
+    if (this === dead && method === 'browsingContext.getTree') return { contexts: [{ context: null, url: 'about:blank' }] };
+    if (this === dead && method.startsWith('browsingContext.')) throw new BidiError('no such frame', 'BrowsingContext does no longer exist');
     if (method === 'browsingContext.create') {
       sessions.add(this);
       if (sessions.size <= broken) throw new BidiError('no such frame', 'BrowsingContext does no longer exist');
@@ -461,8 +464,12 @@ test('starts again when Firefox cannot open a tab', async () => {
   try {
     await b.start();
     assert.ok(sessions.size >= 2);
-    assert.deepEqual([...b.tabs.keys()], [b.active]);
+    assert.ok(b.tabs.has(b.active));
     assert.match(await b.withRepair(() => b.navigate({ url: base() }), true), /^Page: Form/);
+    // All tabs stop working later.
+    dead = b.bidi;
+    assert.match(await b.withRepair(() => b.navigate({ url: base() }), true), /^All tabs of Firefox stopped working[^]*\nPage: Form/);
+    assert.notEqual(b.bidi, dead);
     await b.close();
     broken = Infinity; // it does not try forever
     sessions.clear();
