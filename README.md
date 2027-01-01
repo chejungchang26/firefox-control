@@ -2,9 +2,9 @@
 
 A Claude Code plugin that lets Claude control Firefox on Windows, macOS and Linux: open pages, read them, click, fill in forms, take screenshots, and check console errors and network requests.
 
-**[Watch the video and set it up](https://chejungchang26.github.io/firefox-control/)** · **[中文影片與安裝步驟](https://chejungchang26.github.io/firefox-control/zh-TW/)**
+**[Watch the video and set it up](https://manykettles.github.io/firefox-control/)** · **[中文影片與安裝步驟](https://manykettles.github.io/firefox-control/zh-TW/)**
 
-[![Claude clicks a Checkout button that does nothing, finds the wrong address in the console, fixes it, and checks it again in Firefox](https://raw.githubusercontent.com/chejungchang26/firefox-control/gh-pages/media/demo.gif)](https://chejungchang26.github.io/firefox-control/)
+[![Claude clicks a Checkout button that does nothing, finds the wrong address in the console, fixes it, and checks it again in Firefox](https://raw.githubusercontent.com/manykettles/firefox-control/gh-pages/media/demo.gif)](https://manykettles.github.io/firefox-control/)
 
 It talks to Firefox over WebDriver BiDi, the automation protocol built into Firefox. There is nothing else to install: no geckodriver, no npm packages, no browser extension.
 
@@ -21,7 +21,7 @@ This is an independent project. It is not made, endorsed or supported by Mozilla
 In Claude Code:
 
 ```
-/plugin marketplace add chejungchang26/firefox-control
+/plugin marketplace add manykettles/firefox-control
 /plugin install firefox-control@firefox-control-marketplace
 ```
 
@@ -41,24 +41,24 @@ claude --plugin-dir /path/to/firefox-control
 
 ### Other tools (experimental)
 
-The plugin also installs in GitHub Copilot CLI and Grok Build without changes. See the [test matrix](#test-matrix) for what has been checked, and please [report](https://github.com/chejungchang26/firefox-control/issues/new/choose) what works and what does not.
+The plugin also installs in GitHub Copilot CLI and Grok Build without changes. See the [test matrix](#test-matrix) for what has been checked, and please [report](https://github.com/manykettles/firefox-control/issues/new/choose) what works and what does not.
 
 GitHub Copilot CLI:
 
 ```
-copilot plugin marketplace add chejungchang26/firefox-control
+copilot plugin marketplace add manykettles/firefox-control
 copilot plugin install firefox-control@firefox-control-marketplace
 ```
 
 Grok Build (`--trust` skips its confirmation prompt, so look at the code first):
 
 ```
-grok plugin install https://github.com/chejungchang26/firefox-control --trust
+grok plugin install https://github.com/manykettles/firefox-control --trust
 ```
 
-VS Code: run **Chat: Install Plugin from Source** from the Command Palette and enter `https://github.com/chejungchang26/firefox-control`.
+VS Code: run **Chat: Install Plugin from Source** from the Command Palette and enter `https://github.com/manykettles/firefox-control`.
 
-Any other tool that can start local MCP servers: use the [npm package](https://www.npmjs.com/package/firefox-control). It is listed in the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.chejungchang26/firefox-control) as `io.github.chejungchang26/firefox-control`. Many tools accept this form, though the file and the top-level name differ:
+Any other tool that can start local MCP servers: use the [npm package](https://www.npmjs.com/package/firefox-control). It is listed in the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.manykettles/firefox-control) as `io.github.manykettles/firefox-control`. Many tools accept this form, though the file and the top-level name differ:
 
 ```json
 {
@@ -109,7 +109,7 @@ Other good tools let an AI use Firefox. This one is the smallest and does the le
 - **Choose Mozilla's Firefox MCP** for full Firefox developer tools.
 - **Choose firefox-control** for everyday page checks in your own Firefox, with nothing else to install and code short enough to read before you trust it.
 
-Something out of date? [Tell us](https://github.com/chejungchang26/firefox-control/issues/new/choose).
+Something out of date? [Tell us](https://github.com/manykettles/firefox-control/issues/new/choose).
 
 ## Differences between systems
 
@@ -198,11 +198,11 @@ First ask Claude to "run firefox_status". It shows your system, the Firefox that
 | "covered by" when clicking | A banner or pop-up is in the way. Ask Claude to close it |
 | "dialog is open" | Ask Claude to accept or dismiss it |
 
-Still stuck? [Open an issue](https://github.com/chejungchang26/firefox-control/issues/new/choose).
+Still stuck? [Open an issue](https://github.com/manykettles/firefox-control/issues/new/choose).
 
 ## Test matrix
 
-For version 0.3.3-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
+For version 0.3.4-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tested.
 
 **Systems.** The full suite of 31 tests, which drives a real Firefox:
 
@@ -224,7 +224,7 @@ For version 0.3.3-beta.1. ✅ tested and passed, 🟡 partly tested, ⬜ not tes
 | Grok Build 1.0.122 | ✅ | ✅ | ⬜ |
 | VS Code with Copilot | ⬜ | ⬜ | ⬜ |
 
-The tools were checked on Linux, Copilot CLI and Grok Build with version 0.1.0-beta.4. Tried a combination that is not covered? [Tell us](https://github.com/chejungchang26/firefox-control/issues/new/choose).
+The tools were checked on Linux, Copilot CLI and Grok Build with version 0.1.0-beta.4. Tried a combination that is not covered? [Tell us](https://github.com/manykettles/firefox-control/issues/new/choose).
 
 ## Safety
 
@@ -257,9 +257,9 @@ The end-to-end tests start a real headless Firefox. Set `FIREFOX_CONTROL_PATH` i
 
 ## Feedback
 
-Report problems and ideas in [GitHub Issues](https://github.com/chejungchang26/firefox-control/issues/new/choose), in English or Chinese. The plugin collects no usage data.
+Report problems and ideas in [GitHub Issues](https://github.com/manykettles/firefox-control/issues/new/choose), in English or Chinese. The plugin collects no usage data.
 
-See the [roadmap](https://github.com/chejungchang26/firefox-control/blob/main/ROADMAP.md) for what is planned and which requests are waiting for a decision.
+See the [roadmap](https://github.com/manykettles/firefox-control/blob/main/ROADMAP.md) for what is planned and which requests are waiting for a decision.
 
 ## Authors
 

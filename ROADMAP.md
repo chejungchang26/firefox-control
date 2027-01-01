@@ -6,31 +6,31 @@ Progress and discussion are in the linked issues. Last reviewed: 2027-01-01.
 
 ## 0.1.0: first stable release
 
-Goal: every system and tool we claim to support has been tried in real use. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/1).
+Goal: every system and tool we claim to support has been tried in real use. See the [milestone](https://github.com/manykettles/firefox-control/milestone/1).
 
-- [#1](https://github.com/chejungchang26/firefox-control/issues/1) Test and support Snap and Flatpak Firefox (done in 0.3.1-beta.1)
-- [#2](https://github.com/chejungchang26/firefox-control/issues/2) Try Claude Code on Windows and macOS in a real conversation
-- [#3](https://github.com/chejungchang26/firefox-control/issues/3) Finish testing GitHub Copilot CLI, VS Code and Grok Build
+- [#1](https://github.com/manykettles/firefox-control/issues/1) Test and support Snap and Flatpak Firefox (done in 0.3.1-beta.1)
+- [#2](https://github.com/manykettles/firefox-control/issues/2) Try Claude Code on Windows and macOS in a real conversation
+- [#3](https://github.com/manykettles/firefox-control/issues/3) Finish testing GitHub Copilot CLI, VS Code and Grok Build
 
-You can help with #2 and #3: try it and [tell us](https://github.com/chejungchang26/firefox-control/issues/new/choose) what happened.
+You can help with #2 and #3: try it and [tell us](https://github.com/manykettles/firefox-control/issues/new/choose) what happened.
 
 ## 0.2: safer, and good for several projects
 
-Goal: clear limits on what the AI can do, and no mix-ups between projects. In order of priority. All five are built and part of 0.2.0-beta.1. Next: feedback from people who use them. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/2).
+Goal: clear limits on what the AI can do, and no mix-ups between projects. In order of priority. All five are built and part of 0.2.0-beta.1. Next: feedback from people who use them. See the [milestone](https://github.com/manykettles/firefox-control/milestone/2).
 
-- [#8](https://github.com/chejungchang26/firefox-control/issues/8) Use a separate Firefox profile for each project, so several projects can be tested at once
-- [#4](https://github.com/chejungchang26/firefox-control/issues/4) Limit which sites the AI can open, also for redirects, links and new tabs
-- [#7](https://github.com/chejungchang26/firefox-control/issues/7) Show network requests
-- [#9](https://github.com/chejungchang26/firefox-control/issues/9) Reload a page without the cache
-- [#5](https://github.com/chejungchang26/firefox-control/issues/5) Add a read-only mode
+- [#8](https://github.com/manykettles/firefox-control/issues/8) Use a separate Firefox profile for each project, so several projects can be tested at once
+- [#4](https://github.com/manykettles/firefox-control/issues/4) Limit which sites the AI can open, also for redirects, links and new tabs
+- [#7](https://github.com/manykettles/firefox-control/issues/7) Show network requests
+- [#9](https://github.com/manykettles/firefox-control/issues/9) Reload a page without the cache
+- [#5](https://github.com/manykettles/firefox-control/issues/5) Add a read-only mode
 
 ## 0.3: everyday page work
 
-Goal: the actions that are still missing for normal page checks. In order of priority. All three are built and part of 0.3.0-beta.1. Next: feedback from people who use them. See the [milestone](https://github.com/chejungchang26/firefox-control/milestone/3).
+Goal: the actions that are still missing for normal page checks. In order of priority. All three are built and part of 0.3.0-beta.1. Next: feedback from people who use them. See the [milestone](https://github.com/manykettles/firefox-control/milestone/3).
 
-- [#6](https://github.com/chejungchang26/firefox-control/issues/6) Support downloads
-- [#11](https://github.com/chejungchang26/firefox-control/issues/11) Drag and drop
-- [#10](https://github.com/chejungchang26/firefox-control/issues/10) Save a page as PDF
+- [#6](https://github.com/manykettles/firefox-control/issues/6) Support downloads
+- [#11](https://github.com/manykettles/firefox-control/issues/11) Drag and drop
+- [#10](https://github.com/manykettles/firefox-control/issues/10) Save a page as PDF
 
 ## 0.4: see a page the way others see it
 
@@ -65,9 +65,9 @@ Ideas that are not accepted or refused yet. They need someone who would use them
 
 ## How requests are handled
 
-1. Open an [idea](https://github.com/chejungchang26/firefox-control/issues/new/choose), or add a 👍 to an existing one.
+1. Open an [idea](https://github.com/manykettles/firefox-control/issues/new/choose), or add a 👍 to an existing one.
 2. A maintainer adds it to **Pending requests**, with a link to the issue.
 3. When it is decided, it moves to a version above and gets a milestone, or to **Not planned** with the reason, and the issue is closed.
-4. When it ships, it leaves this page and appears in the [release notes](https://github.com/chejungchang26/firefox-control/releases).
+4. When it ships, it leaves this page and appears in the [release notes](https://github.com/manykettles/firefox-control/releases).
 
 Security and data-loss problems come first, then bugs, then features by how many people need them.

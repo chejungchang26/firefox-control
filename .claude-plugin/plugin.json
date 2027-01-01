@@ -1,13 +1,13 @@
 {
   "name": "firefox-control",
-  "version": "0.3.3-beta.1",
+  "version": "0.3.4-beta.1",
   "description": "Control Firefox from Claude Code on Windows, macOS and Linux: navigate, read pages, click, type, take screenshots and inspect console errors.",
   "author": {
     "name": "CHE JUNG CHANG and Claude (AI)",
     "url": "https://github.com/chejungchang26"
   },
-  "homepage": "https://github.com/chejungchang26/firefox-control",
-  "repository": "https://github.com/chejungchang26/firefox-control",
+  "homepage": "https://github.com/manykettles/firefox-control",
+  "repository": "https://github.com/manykettles/firefox-control",
   "license": "MIT",
   "keywords": [
     "firefox",

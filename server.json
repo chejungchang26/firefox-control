@@ -1,18 +1,18 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.chejungchang26/firefox-control",
+  "name": "io.github.manykettles/firefox-control",
   "title": "Firefox Control",
   "description": "Control Firefox on Windows, macOS and Linux: open pages, click, type, screenshot, debug.",
   "repository": {
-    "url": "https://github.com/chejungchang26/firefox-control",
+    "url": "https://github.com/manykettles/firefox-control",
     "source": "github"
   },
-  "version": "0.3.3-beta.1",
+  "version": "0.3.4-beta.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "firefox-control",
-      "version": "0.3.3-beta.1",
+      "version": "0.3.4-beta.1",
       "runtimeHint": "npx",
       "transport": { "type": "stdio" },
       "environmentVariables": [

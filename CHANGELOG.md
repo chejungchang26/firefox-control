@@ -1,6 +1,16 @@
 # Changelog
 
-The notes of each release, newest first. Older ones are on the [releases page](https://github.com/chejungchang26/firefox-control/releases).
+The notes of each release, newest first. Older ones are on the [releases page](https://github.com/manykettles/firefox-control/releases).
+
+## 0.3.4-beta.1
+
+firefox-control moved from `chejungchang26` to the `manykettles` organization on GitHub. The plugin itself works as before.
+
+### Changed
+
+- **Old GitHub links and install commands still work.** GitHub sends them to the new place.
+- **The website is now https://manykettles.github.io/firefox-control/.**
+- **The MCP Registry name is now `io.github.manykettles/firefox-control`.** The npm package name has not changed.
 
 ## 0.3.3-beta.1
 
@@ -59,12 +69,12 @@ In read-only mode, downloads are refused, and dragging and PDF are not offered.
 /plugin update firefox-control@firefox-control-marketplace
 ```
 
-Then restart Claude Code. With npm, use `npx -y firefox-control@latest`. Coming from 0.1? Read the notes of [0.2.0-beta.1](https://github.com/chejungchang26/firefox-control/releases/tag/v0.2.0-beta.1) first: you need to sign in once more in each project.
+Then restart Claude Code. With npm, use `npx -y firefox-control@latest`. Coming from 0.1? Read the notes of [0.2.0-beta.1](https://github.com/manykettles/firefox-control/releases/tag/v0.2.0-beta.1) first: you need to sign in once more in each project.
 
 ### Known limits
 
 - Firefox does not finish an HTML drag that is started by automation, so the plugin sends the drop events to the page itself. A page that checks for a real mouse may ignore them.
-- Snap and Flatpak builds of Firefox are still untested. If you use one, please [tell us how it goes](https://github.com/chejungchang26/firefox-control/issues/new/choose).
+- Snap and Flatpak builds of Firefox are still untested. If you use one, please [tell us how it goes](https://github.com/manykettles/firefox-control/issues/new/choose).
 
 **Tested** with Firefox 162 on Windows, macOS and Ubuntu, with and without a window, and with Firefox ESR 153 on Ubuntu.
 
@@ -82,7 +92,7 @@ Better for working on several projects, and new limits on what the AI can do.
 
 ### Before you update
 
-You need to **sign in once more in each project**, because each one now has its own profile. Your old profile is not deleted. The [README](https://github.com/chejungchang26/firefox-control#your-logins) explains how to keep using it, and how to delete it.
+You need to **sign in once more in each project**, because each one now has its own profile. Your old profile is not deleted. The [README](https://github.com/manykettles/firefox-control#your-logins) explains how to keep using it, and how to delete it.
 
 ### Update
 
@@ -96,6 +106,6 @@ Then restart Claude Code. With npm, use `npx -y firefox-control@latest`.
 ### Known limits
 
 - The site list limits this Firefox only, not the AI's other tools. An allowed site can still pass on what it receives.
-- Snap and Flatpak builds of Firefox are still untested. If you use one, please [tell us how it goes](https://github.com/chejungchang26/firefox-control/issues/new/choose).
+- Snap and Flatpak builds of Firefox are still untested. If you use one, please [tell us how it goes](https://github.com/manykettles/firefox-control/issues/new/choose).
 
 **Tested** with Firefox 162 on Windows, macOS and Ubuntu, with and without a window, and with Firefox ESR 153 on Ubuntu.
