@@ -62,7 +62,7 @@ export class Browser {
     this.dialogWaiters = new Set();
   }
 
-  async start({ headless, connectPort } = {}) {
+  async start({ headless, connectPort } = {}, restarts = 2) {
     if (this.bidi) throw new Error('Firefox is already running. Close it first to change how it starts.');
     if (typeof WebSocket === 'undefined') throw new Error(`This plugin needs Node.js 22 or newer (found ${process.version}).`);
     if (connectPort && this.options.sites) throw new Error('Cannot attach to a running Firefox while the "Allowed sites" list is on, because the list is set when Firefox starts.');
@@ -98,21 +98,36 @@ export class Browser {
       }
       if (this.options.sites) await this.#checkLimits();
     } catch (e) {
+      const pid = this.caps?.['moz:processID'];
+      const broken = proc && this.bidi && ['no such frame', 'timeout'].includes(e.code);
+      if (broken) await bidi.send('browser.close', {}, 5000).catch(() => {});
       bidi?.close();
       this.reset();
-      await proc?.stop();
+      await proc?.stop(pid);
+      // Nothing is open yet, so starting again loses nothing.
+      if (broken && restarts > 0) return this.start({ headless }, restarts - 1);
       throw e;
     }
     return this;
   }
 
-  /**
-   * Firefox can replace its first tab shortly after it starts, seen on Windows. In between, the tab has no id, and a page
-   * that is being opened in it is lost. So work in a new tab, and close the first one.
-   */
+  /** Now and then, all tabs of a Firefox on Windows stop working right after it starts, and a new one fails too. */
+  async #newTab() {
+    for (let i = 0; ; i++) {
+      try {
+        const { context } = await this.bidi.send('browsingContext.create', { type: 'tab' }, 15_000);
+        this.#tab(context);
+        return (this.active = context);
+      } catch (e) {
+        if (i === 2 || e.code !== 'no such frame') throw e;
+        await sleep(300);
+      }
+    }
+  }
+
+  /** Firefox can also replace only its first tab. So work in a new one, and close the first. */
   async #ownTab() {
-    this.active = (await this.bidi.send('browsingContext.create', { type: 'tab' })).context;
-    this.#tab(this.active);
+    await this.#newTab();
     for (let i = 0; i < 40; i++) {
       const { contexts } = await this.bidi.send('browsingContext.getTree', { maxDepth: 0 });
       const others = contexts.filter((c) => c.context !== this.active);
@@ -264,7 +279,8 @@ export class Browser {
     }
     // Any other tab can hold a page that is still needed, so only take an empty one.
     const empty = (await this.listTabs()).findLast((c) => c.context !== tab && c.url === 'about:blank');
-    this.active = (empty ?? (await this.bidi.send('browsingContext.create', { type: 'tab' }))).context;
+    if (empty) this.active = empty.context;
+    else await this.#newTab();
     this.#tab(this.active);
     if (this.tabs.delete(tab)) await this.bidi.send('browsingContext.close', { context: tab }, 2000).catch(() => {});
     return act();

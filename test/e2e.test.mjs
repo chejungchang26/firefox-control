@@ -441,21 +441,34 @@ test('downloads are reported, and never overwrite or leave the folder', async ()
   await wrong.stop();
 });
 
-test('waits for a first tab that is not ready yet', async () => {
+test('starts again when Firefox cannot open a tab', async () => {
   const send = Bidi.prototype.send;
+  const sessions = new Set();
+  let broken = 1;
   let early = 3;
   Bidi.prototype.send = async function (method, ...rest) {
+    if (method === 'browsingContext.create') {
+      sessions.add(this);
+      if (sessions.size <= broken) throw new BidiError('no such frame', 'BrowsingContext does no longer exist');
+    }
     const r = await send.call(this, method, ...rest);
+    // A tab that is not ready yet has no id.
     return method === 'browsingContext.getTree' && early-- > 0 ? { contexts: [{ context: null, url: 'about:blank' }] } : r;
   };
   const dir = path.join(tmp, 'early');
   fs.mkdirSync(dir);
   const b = new Browser({ executable: process.env.FIREFOX_CONTROL_PATH, headless: process.env.FIREFOX_CONTROL_HEADLESS ?? 'auto', dataDir: dir, project: dir });
   try {
-    await b.start({});
-    assert.ok(b.active);
+    await b.start();
+    assert.ok(sessions.size >= 2);
     assert.deepEqual([...b.tabs.keys()], [b.active]);
-    assert.match(await b.navigate({ url: base() }), /^Page: Form/);
+    assert.match(await b.withRepair(() => b.navigate({ url: base() }), true), /^Page: Form/);
+    await b.close();
+    broken = Infinity; // it does not try forever
+    sessions.clear();
+    await assert.rejects(b.start(), /no longer exist/);
+    assert.equal(sessions.size, 3);
+    assert.equal(b.bidi, null);
   } finally {
     Bidi.prototype.send = send;
     await b.close();
