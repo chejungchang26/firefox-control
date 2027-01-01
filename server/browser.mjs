@@ -223,31 +223,33 @@ export class Browser {
   }
 
   /**
-   * Firefox can lose the page behind a tab, seen after a restart on Windows. Scripts may still run in it, but it cannot
-   * open a page any more. Every later action would fail, so replace the tab.
+   * Firefox can lose the page behind a tab, seen after a start on Windows. Either the tab stays and scripts may still run
+   * in it, but it cannot open a page any more, or Firefox removes the tab while it opens a page. Then use another one.
    */
   async withRepair(act, repeatable) {
     const tab = this.active;
-    const lost = (e) => e.code === 'no such frame' && this.bidi && this.active === tab;
+    const lost = (e) => e.code === 'no such frame' && this.bidi;
     try {
       return await act();
     } catch (e) {
-      if (!lost(e)) throw e;
+      if (!lost(e) || (!repeatable && this.active !== tab)) throw e;
       if (!repeatable) throw new Error(`${e.message}\nFirefox may have lost this page. Open it again with firefox_navigate.`);
     }
     // While a tab changes process this can also fail for a moment, so try the same tab again first.
     for (let i = 0; i < 3; i++) {
       await sleep(150);
+      if (this.active !== tab) break; // the tab is gone
       try {
         return await act();
       } catch (e) {
         if (!lost(e)) throw e;
       }
     }
-    this.active = (await this.bidi.send('browsingContext.create', { type: 'tab' })).context;
+    // Any other tab can hold a page that is still needed, so only take an empty one.
+    const empty = (await this.listTabs()).findLast((c) => c.context !== tab && c.url === 'about:blank');
+    this.active = (empty ?? (await this.bidi.send('browsingContext.create', { type: 'tab' }))).context;
     this.#tab(this.active);
-    this.tabs.delete(tab);
-    await this.bidi.send('browsingContext.close', { context: tab }, 2000).catch(() => {});
+    if (this.tabs.delete(tab)) await this.bidi.send('browsingContext.close', { context: tab }, 2000).catch(() => {});
     return act();
   }
 

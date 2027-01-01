@@ -493,6 +493,35 @@ test('a tab that Firefox has lost is replaced', async () => {
     assert.notEqual(b.active, second);
     assert.equal(b.tabs.size, 1);
     assert.equal((await b.listTabs()).length, 1);
+    // Firefox removes the tab while it opens a page. A page in another tab must stay.
+    const remove = () => {
+      const gone = b.active;
+      let done = false;
+      b.bidi.send = async (method, params, timeout) => {
+        if (done || method !== 'browsingContext.navigate' || params.context !== gone) return send(method, params, timeout);
+        done = true;
+        await send('browsingContext.close', { context: gone });
+        throw new BidiError('no such frame', 'BrowsingContext does no longer exist');
+      };
+      return gone;
+    };
+    b.bidi.send = send;
+    await b.navigate({ url: `${base()}/gone` });
+    const kept = b.active;
+    await b.tabsAction({ action: 'new' });
+    const removed = remove();
+    assert.match(await open(), /^Page: Form/);
+    assert.ok(![kept, removed].includes(b.active));
+    const url = async (id) => (await b.listTabs()).find((c) => c.context === id)?.url;
+    assert.match(await url(kept), /\/gone$/);
+    b.bidi.send = send;
+    await b.tabsAction({ action: 'new' });
+    const blank = b.active;
+    await b.tabsAction({ action: 'new' });
+    remove();
+    assert.match(await open(), /^Page: Form/);
+    assert.equal(b.active, blank); // an empty tab is used again
+    assert.match(await url(kept), /\/gone$/);
   } finally {
     await b.close();
   }

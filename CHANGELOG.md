@@ -10,6 +10,7 @@ Firefox starts more reliably on Windows.
 
 - **Sometimes no page could be opened after Firefox started on Windows.** The plugin could pick the first tab before it was ready. It now waits for it.
 - **A tab that Firefox lost is now also replaced when scripts still run in it.** Before, the plugin kept using it, and opening a page failed until Firefox was restarted.
+- **Opening a page now also works when Firefox removes the tab at that moment.** The plugin uses an empty tab or opens a new one, and leaves your other tabs alone.
 
 ## 0.3.4-beta.1
 
