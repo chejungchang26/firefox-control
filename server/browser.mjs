@@ -89,14 +89,13 @@ export class Browser {
         this.downloadFolder = folder;
         await bidi.send('browser.setDownloadBehavior', { downloadBehavior: folder ? { type: 'allowed', destinationFolder: folder } : { type: 'denied' } });
       }
-      // Right after the start, Firefox can list a tab that is not ready and has no id yet.
-      let contexts = await this.listTabs();
-      for (let i = 0; i < 50 && !contexts.length; i++) {
-        await sleep(100);
-        contexts = await this.listTabs();
+      if (proc) {
+        await this.#ownTab();
+      } else {
+        const contexts = await this.listTabs();
+        for (const c of contexts) this.#tab(c.context);
+        this.active = contexts.at(-1)?.context ?? null;
       }
-      for (const c of contexts) this.#tab(c.context);
-      this.active = contexts.at(-1)?.context ?? null;
       if (this.options.sites) await this.#checkLimits();
     } catch (e) {
       bidi?.close();
@@ -105,6 +104,24 @@ export class Browser {
       throw e;
     }
     return this;
+  }
+
+  /**
+   * Firefox can replace its first tab shortly after it starts, seen on Windows. In between, the tab has no id, and a page
+   * that is being opened in it is lost. So work in a new tab, and close the first one.
+   */
+  async #ownTab() {
+    this.active = (await this.bidi.send('browsingContext.create', { type: 'tab' })).context;
+    this.#tab(this.active);
+    for (let i = 0; i < 40; i++) {
+      const { contexts } = await this.bidi.send('browsingContext.getTree', { maxDepth: 0 });
+      const others = contexts.filter((c) => c.context !== this.active);
+      if (!others.length) return;
+      for (const { context } of others) {
+        if (context) await this.bidi.send('browsingContext.close', { context }, 2000).catch(() => {}); // it may be gone already
+      }
+      await sleep(50);
+    }
   }
 
   /** A company policy can overrule the proxy rule. Then refuse to run, rather than run without a limit. */
@@ -238,7 +255,7 @@ export class Browser {
     // While a tab changes process this can also fail for a moment, so try the same tab again first.
     for (let i = 0; i < 3; i++) {
       await sleep(150);
-      if (this.active !== tab) break; // the tab is gone
+      if (!tab || this.active !== tab) break; // the tab is gone
       try {
         return await act();
       } catch (e) {
