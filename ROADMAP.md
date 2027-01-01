@@ -2,7 +2,7 @@
 
 What we plan for firefox-control, and which requests are still waiting for a decision. Plans can change, and there are no promised dates.
 
-Progress and discussion are in the linked issues. Last reviewed: 2026-12-31.
+Progress and discussion are in the linked issues. Last reviewed: 2027-01-01.
 
 ## 0.1.0: first stable release
 
@@ -32,15 +32,21 @@ Goal: the actions that are still missing for normal page checks. In order of pri
 - [#11](https://github.com/chejungchang26/firefox-control/issues/11) Drag and drop
 - [#10](https://github.com/chejungchang26/firefox-control/issues/10) Save a page as PDF
 
+## 0.4: see a page the way others see it
+
+Goal: check a page for people with other settings and screens, in fewer steps. In order of priority. Not started yet. See the [milestone](https://github.com/manykettles/firefox-control/milestone/4).
+
+- [#12](https://github.com/manykettles/firefox-control/issues/12) Test a page in dark mode, another language or another time zone
+- [#13](https://github.com/manykettles/firefox-control/issues/13) Check a whole page in one step: several widths, things that stick out, errors and missing images
+- [#14](https://github.com/manykettles/firefox-control/issues/14) Basic accessibility check
+
 ## Pending requests
 
 Ideas that are not accepted or refused yet. They need someone who would use them.
 
 | Idea | Asked by | What we need to know |
 | --- | --- | --- |
-| Dark mode, language, time zone and location for testing | Maintainers | Which of these do you test? |
 | Record a video of the page | Maintainers | Are screenshots not enough? Needs Firefox 154 or newer |
-| Accessibility checks, such as buttons without a name | Maintainers | Should the plugin do this, or a separate tool? |
 | Export a session as a repeatable test | Maintainers | Which test framework? |
 
 ## Not planned
