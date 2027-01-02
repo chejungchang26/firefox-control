@@ -240,6 +240,7 @@ This is a beta.
 
 - Support for tools other than Claude Code is experimental.
 - Snap and Flatpak builds of Firefox can only save downloads in some folders. Leave "Download folder" empty to use one that works.
+- On Linux, a Snap Firefox can stay open without a window if the plugin crashes or loses its connection. Seen in the Claude desktop app, where AppArmor does not let the plugin stop it by force. To close it, first end your other sessions that use the plugin. Then find its number with `pgrep -af claude-firefox-control` in a normal terminal, and run `kill` with that number. See the [fix plan](ROADMAP.md#known-issues-and-fix-plan).
 - Browser extensions and Firefox's own settings pages are not supported.
 - Firefox does not finish an HTML drag that is started by automation, so the plugin sends the drop events to the page itself. A page that checks for a real mouse may ignore them.
 - Only one client can be connected to a Firefox at a time.

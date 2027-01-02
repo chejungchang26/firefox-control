@@ -40,6 +40,16 @@ Goal: check a page for people with other settings and screens, in fewer steps. I
 - [#13](https://github.com/manykettles/firefox-control/issues/13) Check a whole page in one step: several widths, things that stick out, errors and missing images
 - [#14](https://github.com/manykettles/firefox-control/issues/14) Basic accessibility check
 
+## Known issues and fix plan
+
+**A Snap Firefox can stay open without a window.** Seen on Ubuntu in the Claude desktop app. No data is lost, but it keeps using memory. The [README](README.md#known-limits) says how to close it.
+
+| Step | Status |
+| --- | --- |
+| Close Firefox when a start fails, for example because of a wrong download folder | Fixed, in the next release |
+| Tell the user when Firefox could not be stopped, with the command to close it | Planned |
+| Find a way to close it after the plugin crashes or loses its connection | Needs research: Firefox then accepts no new connection, and AppArmor refuses to stop it by force |
+
 ## Pending requests
 
 Ideas that are not accepted or refused yet. They need someone who would use them.
