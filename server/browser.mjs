@@ -101,7 +101,8 @@ export class Browser {
     } catch (e) {
       const pid = this.caps?.['moz:processID'];
       const broken = proc && this.bidi && ['no such frame', 'timeout'].includes(e.code);
-      if (broken) await bidi.send('browser.close', {}, 5000).catch(() => {});
+      // Ask Firefox to quit: a Snap build may not let this program stop it by force, and would stay open.
+      if (proc) await bidi?.send('browser.close', {}, 5000).catch(() => {});
       bidi?.close();
       this.reset();
       await proc?.stop(pid);

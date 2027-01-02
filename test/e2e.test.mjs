@@ -10,7 +10,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { launchFirefox, profileRoot } from '../server/firefox.mjs';
+import { findFirefox, launchFirefox, profileRoot } from '../server/firefox.mjs';
 import { Bidi } from '../server/bidi.mjs';
 
 const SERVER = fileURLToPath(new URL('../server/index.mjs', import.meta.url));
@@ -91,7 +91,7 @@ before(async () => {
     if (req.url === '/csp') headers['content-security-policy'] = "default-src 'none'";
     res.writeHead(body ? 200 : 404, headers).end(body ?? 'nope');
   });
-  await new Promise((r) => site.listen(0, r));
+  await new Promise((r) => site.listen(0, '127.0.0.1', r));
   port = site.address().port;
   ff = connect();
 });
@@ -246,9 +246,10 @@ test('screenshots, viewport, scrolling and strict CSP', async () => {
 test('a second session in the same project gets a temporary profile, and restarting works', async () => {
   const other = connect();
   assert.match(await other.call('navigate', { url: base() }), /temporary profile[^]*Page: Form/);
+  const [, profile] = (await other.call('status')).match(/^Profile: (.*[\\/]temp-\w+)/m);
+  assert.ok(fs.existsSync(profile));
   await other.stop();
-  const [, kind] = (await ff.call('status')).match(/^Firefox: .*\((\w+)\)$/m);
-  assert.deepEqual(fs.readdirSync(profileRoot(kind, path.join(tmp, 'data'))).sort(), ['downloads', 'projects']); // the temporary one is gone
+  assert.ok(!fs.existsSync(profile)); // the temporary one is gone
   await ff.call('close');
   assert.match(await ff.call('status'), /Running: no/);
   assert.match(await ff.call('navigate', { url: base() }), /^Page: Form/);
@@ -277,7 +278,7 @@ test('allowed sites: nothing else is contacted', async (t) => {
   const other = http.createServer((req, res) => (hits.push(req.url), res.writeHead(200, { 'access-control-allow-origin': '*' }).end('x')));
   other.on('connection', () => hits.push('connection'));
   t.after(() => [other, host].forEach((x) => (x.closeAllConnections(), x.close())));
-  await new Promise((r) => other.listen(0, r));
+  await new Promise((r) => other.listen(0, '127.0.0.1', r));
   const bad = `http://localhost:${other.address().port}`;
   const host = http.createServer((req, res) => {
     if (req.url === '/redirect') return res.writeHead(302, { location: `${bad}/redirect` }).end();
@@ -289,7 +290,7 @@ test('allowed sites: nothing else is contacted', async (t) => {
       <script>fetch('${bad}/fetch').catch(() => {}); navigator.sendBeacon('${bad}/beacon', 'x'); new WebSocket('${bad.replace('http', 'ws')}/ws');
       new Worker('/worker.js'); new SharedWorker('/shared.js'); navigator.serviceWorker.register('/service.js').then(() => navigator.serviceWorker.ready).then(() => document.title = 'Ready')</script>`);
   });
-  await new Promise((r) => host.listen(0, r));
+  await new Promise((r) => host.listen(0, '127.0.0.1', r));
   const good = `http://localhost:${host.address().port}`;
   const dir = path.join(tmp, 'limited');
   fs.mkdirSync(path.join(dir, '.git'), { recursive: true });
@@ -410,35 +411,59 @@ test('drag and drop, with HTML events and with the mouse', async () => {
   await ff.call('resize');
 });
 
-test('downloads are reported, and never overwrite or leave the folder', async () => {
-  const folder = path.join(tmp, 'my downloads');
+test('downloads are reported, and never overwrite or leave the folder', async (t) => {
+  // Snap and Flatpak builds have their own /tmp, so their files would not show up there.
+  const { kind } = findFirefox(process.env.FIREFOX_CONTROL_PATH);
+  let parent = tmp;
+  if (['snap', 'flatpak'].includes(kind) && tmp.startsWith('/tmp/')) {
+    fs.mkdirSync(profileRoot(kind), { recursive: true });
+    parent = fs.mkdtempSync(path.join(profileRoot(kind), 'test-'));
+    t.after(() => fs.rmSync(parent, { recursive: true, force: true, maxRetries: 5 }));
+  }
+  const folder = path.join(parent, 'my downloads');
   const s = connect({ FIREFOX_CONTROL_DOWNLOADS: folder }, path.join(tmp));
   await s.call('launch', { headless: process.env.FIREFOX_CONTROL_HEADLESS !== 'false' });
   await s.call('navigate', { url: `${base()}/downloads` });
   const snap = await s.call('snapshot');
   const get = (name) => s.call('click', { ref: refFor(snap, name) });
-  assert.match(await get('Report'), /Page: Downloads\n[^]*Download finished: "_report\.csv", saved as .*my downloads.*report\.csv/);
-  assert.match(await get('Report'), /Download finished: "_report\(1\)\.csv"/);
-  assert.match(await get('Made here'), /Download finished: "made\.txt"/);
-  assert.match(await get('Broken'), /Download failed: "broken\.zip"/);
+  // The plugin only waits a moment for a download, and a busy machine can need longer.
+  const ended = async (session, action) => {
+    const text = await action;
+    return text.includes('Download started') ? session.call('wait', { download: true }) : text;
+  };
+  assert.match(await ended(s, get('Report')), /Page: Downloads\n[^]*Download finished: "_report\.csv", saved as .*my downloads.*report\.csv/);
+  assert.match(await ended(s, get('Report')), /Download finished: "_report\(1\)\.csv"/);
+  assert.match(await ended(s, get('Made here')), /Download finished: "made\.txt"/);
+  assert.match(await ended(s, get('Broken')), /Download failed: "broken\.zip"/);
   assert.match(await get('Slow'), /Download started: "slow\.zip"/);
   assert.match(await s.fail('wait', { download: true, timeout: 1 }), /did not finish/);
   assert.match(await s.call('wait', { download: true }), /Download finished: "slow\.zip"/);
   assert.doesNotMatch(await s.call('snapshot'), /Download finished/); // told once
-  assert.match(await s.call('navigate', { url: `${base()}/file` }), /Page: Downloads\n[^]*Download finished: "_report\(2\)\.csv"/);
+  assert.match(await ended(s, s.call('navigate', { url: `${base()}/file` })), /Page: Downloads\n[^]*Download finished: "_report\(2\)\.csv"/);
   assert.deepEqual(fs.readdirSync(folder).sort(), ['_report(1).csv', '_report(2).csv', '_report.csv', 'made.txt', 'slow.zip']);
   assert.equal(fs.readFileSync(path.join(folder, '_report.csv'), 'utf8'), 'a,b');
-  assert.ok(!fs.existsSync(path.join(tmp, 'report.csv')));
+  assert.ok(!fs.existsSync(path.join(parent, 'report.csv')));
   await s.stop();
 
   const look = connect({ FIREFOX_CONTROL_READ_ONLY: 'true', FIREFOX_CONTROL_DOWNLOADS: folder });
   await look.call('navigate', { url: base() });
-  assert.match(await look.call('navigate', { url: `${base()}/file` }), /Download failed: "_report.*\(read-only mode is on\)/);
+  assert.match(await ended(look, look.call('navigate', { url: `${base()}/file` })), /Download failed: "_report.*\(read-only mode is on\)/);
   await look.stop();
   assert.equal(fs.readdirSync(folder).length, 5);
   const wrong = connect({ FIREFOX_CONTROL_DOWNLOADS: 'relative' });
   assert.match(await wrong.fail('navigate', { url: base() }), /absolute path/);
   await wrong.stop();
+});
+
+test('a start that fails closes Firefox', async (t) => {
+  const send = t.mock.method(Bidi.prototype, 'send');
+  const connects = t.mock.method(Bidi, 'connect');
+  const dir = path.join(tmp, 'failed');
+  fs.mkdirSync(dir);
+  const b = new Browser({ executable: process.env.FIREFOX_CONTROL_PATH, headless: process.env.FIREFOX_CONTROL_HEADLESS ?? 'auto', dataDir: dir, project: dir, downloads: 'relative' });
+  await assert.rejects(b.start(), /absolute path/);
+  assert.ok(send.mock.calls.some((c) => c.arguments[0] === 'browser.close')); // asked to quit, not only stopped by force
+  await assert.rejects(Bidi.connect(connects.mock.calls[0].arguments[0], 3000), /connect/);
 });
 
 test('starts again when Firefox cannot open a tab', async () => {
