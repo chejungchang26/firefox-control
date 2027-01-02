@@ -46,7 +46,7 @@ Goal: check a page for people with other settings and screens, in fewer steps. I
 
 | Step | Status |
 | --- | --- |
-| Close Firefox when a start fails, for example because of a wrong download folder | Fixed, in the next release |
+| Close Firefox when a start fails, for example because of a wrong download folder | Fixed in 0.3.6-beta.1 |
 | Tell the user when Firefox could not be stopped, with the command to close it | Planned |
 | Find a way to close it after the plugin crashes or loses its connection | Needs research: Firefox then accepts no new connection, and AppArmor refuses to stop it by force |
 

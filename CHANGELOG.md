@@ -2,6 +2,16 @@
 
 The notes of each release, newest first. Older ones are on the [releases page](https://github.com/manykettles/firefox-control/releases).
 
+## 0.3.6-beta.1
+
+### Fixed
+
+- **Firefox could stay open without a window after a start failed**, for example because of a wrong download folder. Seen with the Snap build on Ubuntu, in the Claude desktop app. The plugin now asks Firefox to quit first.
+
+### Still open
+
+- A Snap Firefox can stay open after the plugin crashes or loses its connection ([#16](https://github.com/manykettles/firefox-control/issues/16)). The [README](https://github.com/manykettles/firefox-control#known-limits) says how to close it.
+
 ## 0.3.5-beta.1
 
 Firefox starts more reliably on Windows.
