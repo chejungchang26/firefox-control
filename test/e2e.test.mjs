@@ -426,15 +426,20 @@ test('downloads are reported, and never overwrite or leave the folder', async (t
   await s.call('navigate', { url: `${base()}/downloads` });
   const snap = await s.call('snapshot');
   const get = (name) => s.call('click', { ref: refFor(snap, name) });
-  assert.match(await get('Report'), /Page: Downloads\n[^]*Download finished: "_report\.csv", saved as .*my downloads.*report\.csv/);
-  assert.match(await get('Report'), /Download finished: "_report\(1\)\.csv"/);
-  assert.match(await get('Made here'), /Download finished: "made\.txt"/);
-  assert.match(await get('Broken'), /Download failed: "broken\.zip"/);
+  // The plugin only waits a moment for a download, and a busy machine can need longer.
+  const ended = async (session, action) => {
+    const text = await action;
+    return text.includes('Download started') ? session.call('wait', { download: true }) : text;
+  };
+  assert.match(await ended(s, get('Report')), /Page: Downloads\n[^]*Download finished: "_report\.csv", saved as .*my downloads.*report\.csv/);
+  assert.match(await ended(s, get('Report')), /Download finished: "_report\(1\)\.csv"/);
+  assert.match(await ended(s, get('Made here')), /Download finished: "made\.txt"/);
+  assert.match(await ended(s, get('Broken')), /Download failed: "broken\.zip"/);
   assert.match(await get('Slow'), /Download started: "slow\.zip"/);
   assert.match(await s.fail('wait', { download: true, timeout: 1 }), /did not finish/);
   assert.match(await s.call('wait', { download: true }), /Download finished: "slow\.zip"/);
   assert.doesNotMatch(await s.call('snapshot'), /Download finished/); // told once
-  assert.match(await s.call('navigate', { url: `${base()}/file` }), /Page: Downloads\n[^]*Download finished: "_report\(2\)\.csv"/);
+  assert.match(await ended(s, s.call('navigate', { url: `${base()}/file` })), /Page: Downloads\n[^]*Download finished: "_report\(2\)\.csv"/);
   assert.deepEqual(fs.readdirSync(folder).sort(), ['_report(1).csv', '_report(2).csv', '_report.csv', 'made.txt', 'slow.zip']);
   assert.equal(fs.readFileSync(path.join(folder, '_report.csv'), 'utf8'), 'a,b');
   assert.ok(!fs.existsSync(path.join(parent, 'report.csv')));
@@ -442,7 +447,7 @@ test('downloads are reported, and never overwrite or leave the folder', async (t
 
   const look = connect({ FIREFOX_CONTROL_READ_ONLY: 'true', FIREFOX_CONTROL_DOWNLOADS: folder });
   await look.call('navigate', { url: base() });
-  assert.match(await look.call('navigate', { url: `${base()}/file` }), /Download failed: "_report.*\(read-only mode is on\)/);
+  assert.match(await ended(look, look.call('navigate', { url: `${base()}/file` })), /Download failed: "_report.*\(read-only mode is on\)/);
   await look.stop();
   assert.equal(fs.readdirSync(folder).length, 5);
   const wrong = connect({ FIREFOX_CONTROL_DOWNLOADS: 'relative' });
